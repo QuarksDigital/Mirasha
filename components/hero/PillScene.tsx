@@ -183,7 +183,7 @@ function makeFloorGlow() {
 
 /**
  * Random packing of tablets inside the bottle. Uses a numeric spatial grid (linked list
- * per cell) — ~12× faster than string-keyed maps, which kept the main thread busy on load.
+ * per cell) - ~12× faster than string-keyed maps, which kept the main thread busy on load.
  */
 function packBottle(rand: () => number, { radius, yMin, yMax, target }: { radius: number; yMin: number; yMax: number; target: number }) {
   const rMin = 0.1, rMax = 0.125;

@@ -41,7 +41,7 @@ export const RESOURCES: Record<string, ResourceConfig> = {
       { name: "category", label: "Category", type: "select", options: CATEGORIES, required: true },
       { name: "form", label: "Form", type: "text", help: "e.g. Capsules, Gummies, Resin" },
       { name: "description", label: "Description", type: "textarea" },
-      { name: "images", label: "Images", type: "list", help: "One path or URL per line — 1000×1200 px" },
+      { name: "images", label: "Images", type: "list", help: "One path or URL per line - 1000×1200 px" },
       { name: "variants", label: "Variants (sizes, prices, stock)", type: "json", required: true, help: '[{"sku":"MIR-X-30","label":"30 g","price":999,"mrp":1299,"stock":50}]' },
       { name: "benefits", label: "Benefits", type: "list" },
       { name: "keyIngredients", label: "Key ingredients", type: "json", help: '[{"name":"","latin":"","amount":"","role":""}]' },

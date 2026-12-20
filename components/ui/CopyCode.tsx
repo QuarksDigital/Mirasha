@@ -14,7 +14,7 @@ export default function CopyCode({ code, tone = "light" }: { code: string; tone?
           setCopied(true);
           setTimeout(() => setCopied(false), 1600);
         } catch {
-          // clipboard blocked — the code is still visible to type
+          // clipboard blocked - the code is still visible to type
         }
       }}
       className={`inline-flex items-center gap-2 rounded-full border border-dashed px-3.5 py-1.5 text-sm font-semibold tracking-[0.08em] transition-colors ${

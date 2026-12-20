@@ -183,7 +183,7 @@ export default function CheckoutForm() {
           {couponError && <p className="mt-2 text-sm text-red-700">{couponError}</p>}
           {quote?.coupon && (
             <p className="mt-2 text-sm text-brand">
-              ✓ {quote.coupon.code} applied{quote.coupon.description ? ` — ${quote.coupon.description}` : ""}
+              ✓ {quote.coupon.code} applied{quote.coupon.description ? ` - ${quote.coupon.description}` : ""}
             </p>
           )}
         </div>

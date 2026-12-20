@@ -15,7 +15,7 @@ export interface AccountUser {
 interface Session {
   user: AccountUser | null;
   isAdmin: boolean;
-  /** secret admin URL segment — only present for allow-listed admin emails */
+  /** secret admin URL segment - only present for allow-listed admin emails */
   adminPath?: string | null;
 }
 

@@ -2,7 +2,7 @@ import { T } from "@/components/edit/T";
 import Reveal from "@/components/ui/Reveal";
 import SectionHead from "@/components/ui/SectionHead";
 
-// Placeholder copy based on the brand's positioning — confirm specifics with the client.
+// Placeholder copy based on the brand's positioning - confirm specifics with the client.
 const STEPS = [
   {
     title: "Premium ingredients.",

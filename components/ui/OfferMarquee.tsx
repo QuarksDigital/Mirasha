@@ -3,7 +3,7 @@ import { getOffers } from "@/lib/api";
 
 const MIN_ITEMS = 8; // repeat short offer lists so one half is always wider than the screen
 
-/** Premium scrolling offers band shown under the navbar. Server component — offers come from the admin panel. */
+/** Premium scrolling offers band shown under the navbar. Server component - offers come from the admin panel. */
 export default async function OfferMarquee({ tone = "dark", reverse = false }: { tone?: "dark" | "light"; reverse?: boolean }) {
   const offers = await getOffers();
   if (offers.length === 0) return null;

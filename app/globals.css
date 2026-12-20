@@ -51,6 +51,15 @@ body {
   background: var(--brand-soft);
 }
 
+/* Never scroll sideways: anything wider than the screen (a long word, an off-screen drawer,
+   an animation starting outside the frame) is cut at the edge instead of widening the page.
+   "clip" rather than "hidden", so position: sticky and the smooth scrolling keep working.
+   Parts meant to scroll sideways (the reels rail, the marquee) scroll inside themselves. */
+html,
+body {
+  overflow-x: clip;
+}
+
 /* Lenis */
 html.lenis,
 html.lenis body {

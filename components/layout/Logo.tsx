@@ -1,5 +1,5 @@
 // Mirasha wordmark. The PNG (public/brand/mirasha-logo.png, 410×136, extracted from the
-// client's logo file) is used as a mask, so the logo takes the current text colour —
+// client's logo file) is used as a mask, so the logo takes the current text colour -
 // light on the dark hero header, dark on white pages, gold wherever `text-gold` is set.
 const RATIO = 410 / 136;
 

@@ -7,7 +7,7 @@ import type { CartItem, Quote } from "@/lib/types";
 type State = { key: string; quote: Quote | null; error: string | null; couponError: string | null };
 
 /**
- * Server-side price check for the cart — totals shown to the user always come from the API.
+ * Server-side price check for the cart - totals shown to the user always come from the API.
  * If a coupon is rejected, the cart is re-priced without it and the reason is returned as couponError.
  */
 export function useQuote(items: CartItem[], couponCode = "") {

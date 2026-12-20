@@ -11,10 +11,10 @@ function cell(doc: Doc, col: ResourceConfig["columns"][number]) {
   // products keep price/stock on their first variant
   const variant = Array.isArray(doc.variants) ? (doc.variants[0] as Record<string, unknown>) : undefined;
   const raw = col.name === "price" ? variant?.price : col.name === "stock" ? variant?.stock : doc[col.name];
-  if (col.format === "money") return typeof raw === "number" ? formatPrice(raw) : "—";
-  if (col.format === "bool") return raw === false ? "No" : raw === undefined ? "—" : "Yes";
-  if (col.format === "date") return raw ? String(raw).slice(0, 10) : "—";
-  if (raw === undefined || raw === null || raw === "") return "—";
+  if (col.format === "money") return typeof raw === "number" ? formatPrice(raw) : "-";
+  if (col.format === "bool") return raw === false ? "No" : raw === undefined ? "-" : "Yes";
+  if (col.format === "date") return raw ? String(raw).slice(0, 10) : "-";
+  if (raw === undefined || raw === null || raw === "") return "-";
   return String(raw);
 }
 

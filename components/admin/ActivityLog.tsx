@@ -43,7 +43,7 @@ const ACTION_TONE: Record<string, string> = {
   login: "bg-bone text-muted",
 };
 
-const show = (v: unknown) => (v === undefined || v === null || v === "" ? "—" : typeof v === "string" ? v : JSON.stringify(v));
+const show = (v: unknown) => (v === undefined || v === null || v === "" ? "-" : typeof v === "string" ? v : JSON.stringify(v));
 const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "medium" });
 
 /** Who changed what, and when - every admin action on the site. */

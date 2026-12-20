@@ -249,7 +249,7 @@ export default function FloatingActions({ whatsappNumber, whatsappMessage }: { w
             </svg>
           </button>
         </form>
-        <p className="pb-3 text-center text-[11px] text-muted">AI answers can be imperfect — not medical advice.</p>
+        <p className="pb-3 text-center text-[11px] text-muted">AI answers can be imperfect - not medical advice.</p>
       </section>
     </div>
   );

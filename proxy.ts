@@ -3,7 +3,7 @@ import type { NextRequest } from "next/server";
 
 /*
  * Hidden admin panel.
- *  - The panel is only reachable at /<ADMIN_PATH> — a random secret segment set in the
+ *  - The panel is only reachable at /<ADMIN_PATH> - a random secret segment set in the
  *    server environment (never shipped to the browser bundle; the backend reveals it only
  *    to signed-in admins).
  *  - The internal route that renders it (/panel-internal) returns 404 when requested directly.

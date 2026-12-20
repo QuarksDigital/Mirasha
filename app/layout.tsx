@@ -23,14 +23,14 @@ const DESCRIPTION =
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: "Mirasha — The Art of Inner Harmony", template: "%s — Mirasha" },
+  title: { default: "Mirasha - The Art of Inner Harmony", template: "%s - Mirasha" },
   description: DESCRIPTION,
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     siteName: "Mirasha",
     url: SITE_URL,
-    title: "Mirasha — The Art of Inner Harmony",
+    title: "Mirasha - The Art of Inner Harmony",
     description: DESCRIPTION,
     images: ["/products/shilajit-resin.jpg"],
     locale: "en_IN",

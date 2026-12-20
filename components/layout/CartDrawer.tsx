@@ -26,7 +26,8 @@ export default function CartDrawer() {
   const remaining = Math.max(0, FREE_SHIPPING_ABOVE - subtotal);
 
   return (
-    <div className={`fixed inset-0 z-[60] ${isOpen ? "" : "pointer-events-none"}`} aria-hidden={!isOpen}>
+    // z-[72]: above the floating WhatsApp and assistant buttons (z-70), so they never cover the subtotal
+    <div className={`fixed inset-0 z-[72] ${isOpen ? "" : "pointer-events-none"}`} aria-hidden={!isOpen}>
       <div
         onClick={close}
         className={`absolute inset-0 bg-black/30 backdrop-blur-sm transition-opacity duration-300 ${isOpen ? "opacity-100" : "opacity-0"}`}

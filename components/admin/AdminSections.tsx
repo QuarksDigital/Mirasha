@@ -99,7 +99,7 @@ export function Dashboard() {
         <Card label="Customers" value={String(s.customers)} />
         <Card label="Average order" value={formatPrice(s.averageOrder)} />
       </div>
-      <Panel title="Revenue — last 14 days">
+      <Panel title="Revenue - last 14 days">
         <div className="flex h-44 items-end gap-1.5">
           {s.daily.map((d) => (
             <div key={d.date} className="group relative flex flex-1 flex-col items-center justify-end">
@@ -234,7 +234,7 @@ export function Orders() {
                   <ul className="space-y-1">
                     {o.items.map((i) => (
                       <li key={i.name + i.label}>
-                        {i.quantity} × {i.name} <span className="text-muted">({i.label})</span> — {formatPrice(i.lineTotal)}
+                        {i.quantity} × {i.name} <span className="text-muted">({i.label})</span> - {formatPrice(i.lineTotal)}
                       </li>
                     ))}
                   </ul>
@@ -292,7 +292,7 @@ export function Orders() {
                     <ul className="space-y-1 text-xs text-muted">
                       {o.timeline.map((t, i) => (
                         <li key={i}>
-                          {new Date(t.at).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short" })} — {STATUS_LABEL[t.status] ?? t.status}
+                          {new Date(t.at).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short" })} - {STATUS_LABEL[t.status] ?? t.status}
                           {t.by ? ` (${t.by})` : ""}
                         </li>
                       ))}
@@ -348,7 +348,7 @@ export function Customers() {
               <tr key={u._id} className={u.blocked ? "opacity-50" : ""}>
                 <td className="px-4 py-3 font-medium">{u.name}</td>
                 <td className="px-4 py-3 text-muted">{u.email}</td>
-                <td className="px-4 py-3 text-muted">{u.phone || "—"}</td>
+                <td className="px-4 py-3 text-muted">{u.phone || "-"}</td>
                 <td className="px-4 py-3 text-muted">{u.createdAt.slice(0, 10)}</td>
                 <td className="px-4 py-3">{u.orders}</td>
                 <td className="px-4 py-3">{formatPrice(u.spent)}</td>
@@ -424,7 +424,7 @@ export function Assistant() {
 
 const SETTING_FIELDS: { name: string; label: string; help?: string; type?: "number" }[] = [
   { name: "shopifyUrl", label: "Shopify store URL", help: "Linked from the header and footer" },
-  { name: "whatsappNumber", label: "WhatsApp number", help: "International format, digits only — e.g. 919899491916" },
+  { name: "whatsappNumber", label: "WhatsApp number", help: "International format, digits only - e.g. 919899491916" },
   { name: "whatsappMessage", label: "WhatsApp greeting message" },
   { name: "instagramUrl", label: "Instagram URL" },
   { name: "supportEmail", label: "Support email" },
@@ -470,5 +470,5 @@ export function Settings() {
 
 export async function syncCatalogue() {
   const r = await postJSON<{ created: number; updated: number }>("/admin/products/sync", {});
-  return `Catalogue synced — ${r.created} created, ${r.updated} updated.`;
+  return `Catalogue synced - ${r.created} created, ${r.updated} updated.`;
 }

@@ -282,10 +282,11 @@ export default function VideoRail({
     <div ref={section}>
       <div className="container-x mb-8 flex flex-col gap-6 md:mb-10 md:flex-row md:items-end md:justify-between">
         <div className="max-w-2xl">{header}</div>
-        <div className="flex items-center justify-between gap-6 md:justify-end">
+        {/* wraps on narrow phones so the action link and the arrows never push the page sideways */}
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-6 gap-y-3 md:flex-nowrap md:justify-end">
           {action}
           {edge.scrollable && (
-            <div className="flex gap-2">
+            <div className="ml-auto flex shrink-0 gap-2 md:ml-0">
               <Arrow dir={-1} disabled={edge.start} onClick={() => step(-1)} />
               <Arrow dir={1} disabled={edge.end} onClick={() => step(1)} />
             </div>
