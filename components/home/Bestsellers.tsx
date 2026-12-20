@@ -1,3 +1,4 @@
+import { T } from "@/components/edit/T";
 import Link from "next/link";
 import ProductCard from "@/components/product/ProductCard";
 import Reveal from "@/components/ui/Reveal";
@@ -9,11 +10,11 @@ export default function Bestsellers({ products }: { products: Product[] }) {
     <Reveal as="section" className="py-24 md:py-36">
       <div className="container-x">
         <SectionHead
-          eyebrow="Bestsellers"
-          title="The ones people reorder."
+          eyebrow={<T k="home.bestsellers.eyebrow" d="Bestsellers" />}
+          title={<T k="home.bestsellers.title" d="The ones people reorder." />}
           action={
             <Link href="/shop" className="link text-[17px]">
-              Shop all products ›
+              <T k="home.bestsellers.link" d="Shop all products ›" />
             </Link>
           }
         />

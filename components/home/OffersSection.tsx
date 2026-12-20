@@ -1,3 +1,5 @@
+import { T } from "@/components/edit/T";
+import { AddTile, EditButton } from "@/components/edit/EditButton";
 import Link from "next/link";
 import ProductCard from "@/components/product/ProductCard";
 import CopyCode from "@/components/ui/CopyCode";
@@ -13,12 +15,12 @@ export default async function OffersSection() {
     <Reveal as="section" id="offers" className="scroll-mt-24 py-24 md:py-36">
       <div className="container-x">
         <SectionHead
-          eyebrow="Offers"
-          title="More wellness, for less."
-          subtitle="Current offers and money-saving combos, curated for every goal."
+          eyebrow={<T k="home.offers.eyebrow" d="Offers" />}
+          title={<T k="home.offers.title" d="More wellness, for less." />}
+          subtitle={<T k="home.offers.subtitle" d="Current offers and money-saving combos, curated for every goal." />}
           action={
             <Link href="/offers" className="link text-[17px]">
-              See all offers ›
+              <T k="home.offers.link" d="See all offers ›" />
             </Link>
           }
         />
@@ -28,8 +30,9 @@ export default async function OffersSection() {
             <div
               key={o._id ?? o.title}
               data-reveal
-              className={`flex min-h-44 flex-col justify-between rounded-[28px] p-7 md:p-8 ${i === 0 ? "bg-brand text-white" : "bg-bone"}`}
+              className={`relative flex min-h-44 flex-col justify-between rounded-[28px] p-7 md:p-8 ${i === 0 ? "bg-brand text-white" : "bg-bone"}`}
             >
+              {o._id && <EditButton target={{ resource: "offers", id: o._id }} />}
               <div>
                 <p className={`text-xl font-semibold leading-snug tracking-tight md:text-2xl ${i === 0 ? "text-[#f3e7c8]" : ""}`}>{o.title}</p>
                 {o.detail && <p className={`mt-2 text-sm ${i === 0 ? "text-white/70" : "text-muted"}`}>{o.detail}</p>}
@@ -38,11 +41,12 @@ export default async function OffersSection() {
             </div>
           ))}
         </div>
+        <AddTile target={{ resource: "offers" }} label="Add offer" className="mt-4 w-full !min-h-20" />
 
         {combos.length > 0 && (
           <>
             <h3 data-reveal className="headline mb-8 mt-20 text-3xl md:text-4xl">
-              Combos
+              <T k="home.offers.combos" d="Combos" />
             </h3>
             <div className="product-grid lg:grid-cols-4">
               {combos.slice(0, 4).map((p) => (

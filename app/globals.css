@@ -296,3 +296,46 @@ html[data-admin] footer,
 html[data-admin] .floating-actions {
   display: none !important;
 }
+
+/* ---------- inline editing (admins only, in edit mode) ---------- */
+.cms-text {
+  outline: 1.5px dashed rgb(201 164 92 / 0.75);
+  outline-offset: 3px;
+  border-radius: 4px;
+  cursor: text;
+  transition: outline-color 0.15s, background-color 0.15s;
+}
+.cms-text:hover {
+  outline-color: #c9a45c;
+  background-color: rgb(201 164 92 / 0.08);
+}
+.cms-text:focus {
+  outline: 2px solid #c9a45c;
+  background-color: rgb(201 164 92 / 0.12);
+}
+/* the small pencil marker after every editable text */
+.cms-text::after {
+  content: "";
+  display: inline-block;
+  width: clamp(10px, 0.62em, 14px);
+  height: clamp(10px, 0.62em, 14px);
+  margin-left: 0.3em;
+  vertical-align: 0.35em;
+  background-color: #c9a45c;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'/%3E%3C/svg%3E") center / contain no-repeat;
+  pointer-events: none;
+}
+.cms-text.cms-dirty {
+  outline-color: #34d399;
+  outline-style: solid;
+}
+/* in edit mode, revealed content stays visible even if its scroll animation hasn't run */
+html[data-editing] [data-reveal] {
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: none !important;
+}
+html[data-editing] .cms-text {
+  pointer-events: auto;
+}

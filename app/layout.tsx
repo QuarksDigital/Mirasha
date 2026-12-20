@@ -10,7 +10,8 @@ import Loader from "@/components/layout/Loader";
 import FloatingActions from "@/components/layout/FloatingActions";
 import OfferMarquee from "@/components/ui/OfferMarquee";
 import { SITE_URL } from "@/lib/config";
-import { getSettings } from "@/lib/api";
+import { getPageContent, getSettings } from "@/lib/api";
+import { EditProvider } from "@/components/edit/EditProvider";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
@@ -38,12 +39,13 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const settings = await getSettings();
+  const [settings, pageContent] = await Promise.all([getSettings(), getPageContent()]);
   return (
     <html lang="en" suppressHydrationWarning className={`${inter.variable} ${interTight.variable} ${cormorant.variable} antialiased`}>
       {/* suppressHydrationWarning: browser extensions inject attributes before React loads */}
       <body className="min-h-screen" suppressHydrationWarning>
         <AuthProvider>
+          <EditProvider initialContent={pageContent}>
           <CartProvider>
             <SmoothScroll>
               <Header shopifyUrl={settings.shopifyUrl} marquee={<OfferMarquee />} />
@@ -54,6 +56,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
               <Loader />
             </SmoothScroll>
           </CartProvider>
+          </EditProvider>
         </AuthProvider>
       </body>
     </html>

@@ -1,5 +1,7 @@
 "use client";
 
+import { T as Txt } from "@/components/edit/T";
+
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -151,38 +153,42 @@ export default function Hero() {
   const play = useCallback(() => autoPlay(1), [autoPlay]);
 
   return (
+    // GSAP's pin moves the section into a "pin-spacer" div. This wrapper keeps that DOM move
+    // inside an element React owns, so React never tries to insert the next page beside a
+    // node GSAP relocated (that crashed client-side navigation with an insertBefore error).
+    <div className="hero-pin-host">
     <section ref={root} className="relative h-svh w-full overflow-hidden bg-paper" aria-label="Introduction">
       {/* Layer 0 - what the black curtain reveals */}
       <div className="absolute inset-0 flex items-center justify-center bg-paper pt-14">
         <div className="container-x text-center">
           <p data-reveal-item className="eyebrow">
-            Ayurvedic · Natural · Wellness
+            <Txt k="hero.reveal.eyebrow" d="Ayurvedic · Natural · Wellness" />
           </p>
           <h2 data-reveal-item className="headline mx-auto mt-3 max-w-4xl text-[clamp(2.2rem,5.6vw,4.75rem)]">
-            A complete wellness universe.
+            <Txt k="hero.reveal.title" d="A complete wellness universe." />
             <br />
-            <span className="text-muted">Now under one brand.</span>
+            <Txt k="hero.reveal.title2" d="Now under one brand." className="text-muted" />
           </h2>
           <p data-reveal-item className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-muted md:text-lg">
-            Premium Ayurvedic and modern wellness formulations, made with high-quality ingredients and backed by science.
+            <Txt k="hero.reveal.body" d="Premium Ayurvedic and modern wellness formulations, made with high-quality ingredients and backed by science." />
           </p>
           <div data-reveal-item className="mt-7 flex flex-wrap items-center justify-center gap-4">
             <Link href="/shop" className="btn btn-brand">
-              Shop all products
+              <Txt k="hero.reveal.cta" d="Shop all products" />
             </Link>
             <Link href="/blog/ayurveda-basics-doshas" className="link text-[17px]">
-              Why Ayurveda ›
+              <Txt k="hero.reveal.link" d="Why Ayurveda ›" />
             </Link>
           </div>
           {/* The benefits of Ayurveda */}
           <ul className="mx-auto mt-10 grid max-w-4xl grid-cols-2 gap-x-6 gap-y-5 border-t border-line/70 pt-7 text-left md:mt-12 md:grid-cols-4">
-            {AYURVEDA_BENEFITS.map((b) => (
-              <li key={b.title} data-reveal-item>
+            {AYURVEDA_BENEFITS.map((b, i) => (
+              <li key={i} data-reveal-item>
                 <p className="text-sm font-semibold md:text-[15px]">
                   <span className="mr-1.5 text-gold">✦</span>
-                  {b.title}
+                  <Txt k={`hero.benefits.${i}.title`} d={b.title} />
                 </p>
-                <p className="mt-1 text-xs leading-relaxed text-muted md:text-sm">{b.body}</p>
+                <Txt as="p" k={`hero.benefits.${i}.body`} d={b.body} className="mt-1 text-xs leading-relaxed text-muted md:text-sm" />
               </li>
             ))}
           </ul>
@@ -201,10 +207,10 @@ export default function Hero() {
           <h1 className="text-[#c9a45c]">
             <Logo fluid className="w-[clamp(200px,30vw,420px)]" />
           </h1>
-          <p className="tagline mt-4 text-[clamp(1.25rem,2vw,1.75rem)] text-[#e8dcc0]">The Art of Inner Harmony</p>
-          <p className="mt-2 max-w-sm text-base text-white/55 md:text-lg">Premium Ayurvedic &amp; modern wellness.</p>
+          <Txt as="p" k="hero.tagline" d="The Art of Inner Harmony" className="tagline mt-4 text-[clamp(1.25rem,2vw,1.75rem)] text-[#e8dcc0]" />
+          <Txt as="p" k="hero.subtitle" d="Premium Ayurvedic & modern wellness." className="mt-2 max-w-sm text-base text-white/55 md:text-lg" />
           <Link href="/shop" className="btn btn-gold pointer-events-auto mt-8">
-            Shop now
+            <Txt k="hero.cta" d="Shop now" />
           </Link>
         </div>
         <button
@@ -226,5 +232,6 @@ export default function Hero() {
       {/* Layer 4 - black curtain that slides down */}
       <div data-hero-black className="pointer-events-none invisible absolute inset-0 bg-black opacity-0" />
     </section>
+    </div>
   );
 }

@@ -1,3 +1,6 @@
+import { T } from "@/components/edit/T";
+import { EditButton } from "@/components/edit/EditButton";
+import { isUploaded } from "@/lib/upload";
 import Image from "next/image";
 import Link from "next/link";
 import Reveal from "@/components/ui/Reveal";
@@ -11,12 +14,12 @@ export default async function JournalTeaser() {
     <Reveal as="section" className="py-24 md:py-36">
       <div className="container-x">
         <SectionHead
-          eyebrow="The journal"
-          title="Learn what's inside."
-          subtitle="Clear, honest guides to the ingredients behind every Mirasha product."
+          eyebrow={<T k="home.journal.eyebrow" d="The journal" />}
+          title={<T k="home.journal.title" d="Learn what's inside." />}
+          subtitle={<T k="home.journal.subtitle" d="Clear, honest guides to the ingredients behind every Mirasha product." />}
           action={
             <Link href="/blog" className="link text-[17px]">
-              Read the journal ›
+              <T k="home.journal.link" d="Read the journal ›" />
             </Link>
           }
         />
@@ -24,7 +27,8 @@ export default async function JournalTeaser() {
           {posts.map((p) => (
             <Link key={p.slug} href={`/blog/${p.slug}`} data-reveal className="group block">
               <div className="relative aspect-[5/6] overflow-hidden rounded-[28px] bg-bone">
-                <Image src={p.cover} alt="" fill sizes="(min-width: 768px) 33vw, 100vw" className="object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
+                <Image src={p.cover} unoptimized={isUploaded(p.cover)} alt="" fill sizes="(min-width: 768px) 33vw, 100vw" className="object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
+                {p._id && <EditButton target={{ resource: "posts", id: p._id }} label="Edit article" />}
                 <span className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-xs font-medium backdrop-blur">{p.category}</span>
               </div>
               <p className="mt-5 text-xs text-muted">{p.readMinutes} min read</p>

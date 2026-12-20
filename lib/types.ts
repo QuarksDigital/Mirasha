@@ -16,6 +16,7 @@ export interface Ingredient {
 }
 
 export interface Product {
+  _id?: string;
   slug: string;
   name: string;
   sanskritName?: string;
@@ -96,6 +97,7 @@ export interface PostSection {
 }
 
 export interface Post {
+  _id?: string;
   slug: string;
   title: string;
   excerpt: string;

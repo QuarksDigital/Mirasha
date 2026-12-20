@@ -1,5 +1,8 @@
 "use client";
 
+import { EditButton } from "@/components/edit/EditButton";
+import { isUploaded } from "@/lib/upload";
+
 import Image from "next/image";
 import Link from "next/link";
 import type { Product } from "@/lib/types";
@@ -17,6 +20,7 @@ export default function ProductCard({ product }: { product: Product }) {
       <Link href={`/products/${product.slug}`} className="relative block aspect-[5/6] overflow-hidden rounded-[18px] bg-bone md:rounded-[28px]">
         <Image
           src={product.images[0]}
+          unoptimized={isUploaded(product.images[0])}
           alt={product.name}
           fill
           sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw"
@@ -33,6 +37,7 @@ export default function ProductCard({ product }: { product: Product }) {
             −{off}%
           </span>
         )}
+        {product._id && <EditButton target={{ resource: "products", id: product._id }} className="absolute bottom-3 right-3" />}
       </Link>
 
       <div className="flex flex-1 flex-col px-0.5 pt-3 md:px-1 md:pt-5">

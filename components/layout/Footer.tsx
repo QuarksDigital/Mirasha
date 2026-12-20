@@ -1,3 +1,4 @@
+import { T } from "@/components/edit/T";
 import Link from "next/link";
 import Logo from "./Logo";
 import { getSettings } from "@/lib/api";
@@ -39,8 +40,8 @@ export default async function Footer() {
     s.whatsappNumber && { label: `WhatsApp ${s.supportPhone ?? ""}`.trim(), href: `https://wa.me/${s.whatsappNumber}`, external: true },
     s.supportEmail && { label: s.supportEmail, href: `mailto:${s.supportEmail}` },
     s.shopifyUrl && { label: "Shop on Shopify ↗", href: s.shopifyUrl, external: true },
-    { label: "Delhi NCR, India" },
-  ].filter(Boolean) as { label: string; href?: string; external?: boolean }[];
+    { label: "Delhi NCR, India", key: "footer.address" },
+  ].filter(Boolean) as { label: string; href?: string; external?: boolean; key?: string }[];
 
   return (
     <footer className="bg-brand text-[13px] text-white/65">
@@ -50,18 +51,18 @@ export default async function Footer() {
             <span className="text-[#c9a45c]">
               <Logo height={30} />
             </span>
-            <p className="tagline mt-3 text-base text-[#e8dcc0]">The Art of Inner Harmony</p>
-            <p className="mt-4 max-w-xs leading-relaxed">Premium Ayurvedic and modern wellness formulations. Made in India.</p>
-            <p className="mt-4 text-white/45">www.mirasha.in</p>
+            <T as="p" k="footer.tagline" d="The Art of Inner Harmony" className="tagline mt-3 text-base text-[#e8dcc0]" />
+            <T as="p" k="footer.about" d="Premium Ayurvedic and modern wellness formulations. Made in India." className="mt-4 max-w-xs leading-relaxed" />
+            <T as="p" k="footer.domain" d="www.mirasha.in" className="mt-4 text-white/45" />
           </div>
-          {COLUMNS.map((col) => (
+          {COLUMNS.map((col, ci) => (
             <div key={col.title}>
-              <p className="mb-3 font-semibold text-[#c9a45c]">{col.title}</p>
+              <T as="p" k={`footer.col${ci}.title`} d={col.title} className="mb-3 font-semibold text-[#c9a45c]" />
               <ul className="space-y-2.5">
-                {col.links.map((l) => (
+                {col.links.map((l, li) => (
                   <li key={l.label}>
                     <Link href={l.href} className="transition-colors hover:text-white">
-                      {l.label}
+                      <T k={`footer.col${ci}.link${li}`} d={l.label} />
                     </Link>
                   </li>
                 ))}
@@ -69,7 +70,7 @@ export default async function Footer() {
             </div>
           ))}
           <div>
-            <p className="mb-3 font-semibold text-[#c9a45c]">Contact</p>
+            <T as="p" k="footer.contact.title" d="Contact" className="mb-3 font-semibold text-[#c9a45c]" />
             <ul className="space-y-2.5">
               {contact.map((c) => (
                 <li key={c.label}>
@@ -77,6 +78,8 @@ export default async function Footer() {
                     <a href={c.href} className="transition-colors hover:text-white" {...(c.external ? { target: "_blank", rel: "noreferrer" } : {})}>
                       {c.label}
                     </a>
+                  ) : c.key ? (
+                    <T k={c.key} d={c.label} />
                   ) : (
                     c.label
                   )}
@@ -86,8 +89,8 @@ export default async function Footer() {
           </div>
         </div>
         <div className="mt-12 flex flex-col gap-2 border-t border-white/15 pt-6 text-xs md:flex-row md:justify-between">
-          <p>Copyright © 2026 Mirasha. All rights reserved.</p>
-          <p>These products are not intended to diagnose, treat, cure or prevent any disease.</p>
+          <T as="p" k="footer.copyright" d="Copyright © 2026 Mirasha. All rights reserved." />
+          <T as="p" k="footer.disclaimer" d="These products are not intended to diagnose, treat, cure or prevent any disease." />
         </div>
       </div>
     </footer>

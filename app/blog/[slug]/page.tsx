@@ -7,6 +7,7 @@ import ProductCard from "@/components/product/ProductCard";
 import ReadingProgress from "@/components/blog/ReadingProgress";
 import Reveal from "@/components/ui/Reveal";
 import { getPost, getPosts, getProducts } from "@/lib/api";
+import { isUploaded } from "@/lib/upload";
 
 export async function generateStaticParams() {
   const posts = await getPosts();
@@ -60,7 +61,7 @@ async function Article({ params }: { params: PageProps<"/blog/[slug]">["params"]
           </p>
         </div>
         <div data-reveal className="relative aspect-[5/6] overflow-hidden rounded-[36px] bg-bone">
-          <Image src={post.cover} alt="" fill preload sizes="(min-width: 768px) 45vw, 100vw" className="object-cover" />
+          <Image src={post.cover} unoptimized={isUploaded(post.cover)} alt="" fill preload sizes="(min-width: 768px) 45vw, 100vw" className="object-cover" />
         </div>
       </Reveal>
 
@@ -112,7 +113,7 @@ async function Article({ params }: { params: PageProps<"/blog/[slug]">["params"]
           {more.map((p) => (
             <Link key={p.slug} href={`/blog/${p.slug}`} className="group block">
               <div className="relative aspect-[5/6] overflow-hidden rounded-[28px] bg-bone">
-                <Image src={p.cover} alt="" fill sizes="(min-width: 768px) 33vw, 100vw" className="object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
+                <Image src={p.cover} unoptimized={isUploaded(p.cover)} alt="" fill sizes="(min-width: 768px) 33vw, 100vw" className="object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
               </div>
               <p className="mt-5 text-xs text-muted">
                 {p.category} · {p.readMinutes} min read

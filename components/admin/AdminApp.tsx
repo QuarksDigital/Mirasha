@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/providers/AuthProvider";
 import Logo from "@/components/layout/Logo";
 import ResourceManager from "./ResourceManager";
+import ActivityLog from "./ActivityLog";
 import { RESOURCES } from "./schemas";
 import { Assistant, Customers, Dashboard, Orders, Settings, syncCatalogue } from "./AdminSections";
 
@@ -21,6 +22,7 @@ const TABS = [
   { id: "customers", label: "Customers" },
   { id: "assistant", label: "AI assistant" },
   { id: "settings", label: "Settings" },
+  { id: "activity", label: "Activity log" },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
 
@@ -66,6 +68,10 @@ export default function AdminApp() {
   const [tab, setTab] = useState<Tab>("dashboard");
 
   useEffect(() => {
+    // deep link: /<admin path>?tab=activity
+    const wanted = new URLSearchParams(window.location.search).get("tab");
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (wanted && TABS.some((t) => t.id === wanted)) setTab(wanted as Tab);
     document.documentElement.dataset.admin = "";
     return () => {
       delete document.documentElement.dataset.admin;
@@ -82,6 +88,7 @@ export default function AdminApp() {
   else if (tab === "customers") body = <Customers />;
   else if (tab === "assistant") body = <Assistant />;
   else if (tab === "settings") body = <Settings />;
+  else if (tab === "activity") body = <ActivityLog />;
   else body = <ResourceManager key={tab} config={RESOURCES[tab]} extraActions={tab === "products" ? <SyncButton /> : undefined} />;
 
   return (

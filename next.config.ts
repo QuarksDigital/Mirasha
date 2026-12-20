@@ -7,6 +7,8 @@ const BACKEND_URL = process.env.BACKEND_URL ?? process.env.NEXT_PUBLIC_API_URL ?
 const nextConfig: NextConfig = {
   experimental: {
     agentFeedback: true,
+    // admin uploads (product photos, reel videos) pass through the /api proxy - matches the API's 80 MB limit
+    proxyClientMaxBodySize: "80mb",
   },
   cacheComponents: true,
   partialPrefetching: true,

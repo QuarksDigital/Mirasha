@@ -7,6 +7,7 @@ import { useLenis } from "lenis/react";
 import { useCart } from "@/components/providers/CartProvider";
 import { formatPrice } from "@/lib/format";
 import QuantityStepper from "@/components/product/QuantityStepper";
+import { isUploaded } from "@/lib/upload";
 
 const FREE_SHIPPING_ABOVE = 499;
 
@@ -68,7 +69,7 @@ export default function CartDrawer() {
               {items.map((item) => (
                 <li key={item.sku} className="flex gap-4 py-5">
                   <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl bg-bone">
-                    <Image src={item.image} alt={item.name} fill sizes="80px" className="object-cover" />
+                    <Image src={item.image} unoptimized={isUploaded(item.image)} alt={item.name} fill sizes="80px" className="object-cover" />
                   </div>
                   <div className="flex flex-1 flex-col">
                     <div className="flex justify-between gap-3">

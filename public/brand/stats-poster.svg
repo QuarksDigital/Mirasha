@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 700" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="45%" r="75%">
+      <stop offset="0" stop-color="#2f6b4c"/>
+      <stop offset="0.55" stop-color="#1a4331"/>
+      <stop offset="1" stop-color="#0b1f16"/>
+    </radialGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4f8f63"/>
+      <stop offset="1" stop-color="#1f5139"/>
+    </linearGradient>
+    <linearGradient id="leafLight" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7fb685"/>
+      <stop offset="1" stop-color="#2d6a48"/>
+    </linearGradient>
+    <filter id="blur"><feGaussianBlur stdDeviation="6"/></filter>
+    <filter id="soft"><feGaussianBlur stdDeviation="1.2"/></filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.09 0"/>
+    </filter>
+    <!-- one leaf: tip at (0,-1), base at origin, unit size -->
+    <path id="lf" d="M0 0 C -0.42 -0.25 -0.4 -0.75 0 -1 C 0.4 -0.75 0.42 -0.25 0 0 Z"/>
+    <g id="sprig">
+      <path d="M0 0 C 10 -120 -6 -260 18 -420" fill="none" stroke="#3d7a55" stroke-width="5" stroke-linecap="round"/>
+      <use href="#lf" transform="translate(4 -70) rotate(-48) scale(70)" fill="url(#leaf)"/>
+      <use href="#lf" transform="translate(6 -110) rotate(46) scale(64)" fill="url(#leafLight)"/>
+      <use href="#lf" transform="translate(2 -170) rotate(-42) scale(62)" fill="url(#leafLight)"/>
+      <use href="#lf" transform="translate(5 -215) rotate(44) scale(58)" fill="url(#leaf)"/>
+      <use href="#lf" transform="translate(6 -275) rotate(-38) scale(52)" fill="url(#leaf)"/>
+      <use href="#lf" transform="translate(10 -320) rotate(40) scale(48)" fill="url(#leafLight)"/>
+      <use href="#lf" transform="translate(16 -380) rotate(-20) scale(40)" fill="url(#leafLight)"/>
+      <use href="#lf" transform="translate(18 -420) rotate(8) scale(34)" fill="url(#leaf)"/>
+    </g>
+    <g id="bigleaf">
+      <use href="#lf" transform="scale(260 420)" fill="url(#leaf)"/>
+      <path d="M0 0 L0 -400" stroke="#6aa57a" stroke-opacity="0.5" stroke-width="4"/>
+      <g stroke="#6aa57a" stroke-opacity="0.35" stroke-width="3" fill="none">
+        <path d="M0 -80 Q -50 -120 -90 -130"/><path d="M0 -80 Q 50 -120 90 -130"/>
+        <path d="M0 -160 Q -50 -200 -88 -215"/><path d="M0 -160 Q 50 -200 88 -215"/>
+        <path d="M0 -240 Q -40 -275 -70 -290"/><path d="M0 -240 Q 40 -275 70 -290"/>
+        <path d="M0 -315 Q -25 -340 -45 -350"/><path d="M0 -315 Q 25 -340 45 -350"/>
+      </g>
+    </g>
+  </defs>
+
+  <rect width="1600" height="700" fill="url(#glow)"/>
+
+  <!-- soft background foliage -->
+  <g opacity="0.45" filter="url(#blur)">
+    <use href="#bigleaf" transform="translate(140 820) rotate(-28)"/>
+    <use href="#bigleaf" transform="translate(1480 860) rotate(30) scale(1.1)"/>
+    <use href="#bigleaf" transform="translate(820 900) rotate(4) scale(0.9)"/>
+  </g>
+
+  <!-- sprigs framing the edges -->
+  <g opacity="0.85" filter="url(#soft)">
+    <use href="#sprig" transform="translate(60 760) rotate(18) scale(1.25)"/>
+    <use href="#sprig" transform="translate(250 760) rotate(32) scale(0.9)"/>
+    <use href="#sprig" transform="translate(1560 760) rotate(-20) scale(1.3)"/>
+    <use href="#sprig" transform="translate(1360 770) rotate(-36) scale(0.85)"/>
+    <use href="#sprig" transform="translate(-40 120) rotate(120) scale(0.8)"/>
+    <use href="#sprig" transform="translate(1640 90) rotate(-118) scale(0.85)"/>
+  </g>
+
+  <!-- floating seeds / pollen -->
+  <g fill="#d9c58b" opacity="0.35">
+    <circle cx="420" cy="150" r="3"/><circle cx="560" cy="90" r="2"/><circle cx="980" cy="120" r="2.5"/>
+    <circle cx="1180" cy="200" r="3"/><circle cx="700" cy="600" r="2"/><circle cx="1050" cy="560" r="2.5"/>
+    <circle cx="330" cy="420" r="2"/><circle cx="1290" cy="430" r="2"/><circle cx="820" cy="70" r="1.8"/>
+  </g>
+
+  <rect width="1600" height="700" filter="url(#grain)"/>
+</svg>

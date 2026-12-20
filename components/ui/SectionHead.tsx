@@ -5,7 +5,7 @@ export default function SectionHead({
   action,
   center = false,
 }: {
-  eyebrow?: string;
+  eyebrow?: React.ReactNode;
   title: React.ReactNode;
   subtitle?: React.ReactNode;
   action?: React.ReactNode;

@@ -1,8 +1,11 @@
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import type { Category, Offer, Post, Product, SiteSettings, Testimonial, Video } from "./types";
 import { API_URL } from "./config";
 import catalogue from "./catalogue.json";
 import content from "./content.json";
+
+/** Every cached API read carries this tag; an admin save expires it (app/actions.ts). */
+export const CMS_TAG = "cms";
 
 type Result<T> = { ok: true; data: T } | { ok: false };
 
@@ -43,6 +46,7 @@ function fallbackProducts({ category, bestseller, featured, combos, limit }: Rec
 
 export async function getProducts(params: Record<string, string> = {}): Promise<Product[]> {
   "use cache";
+  cacheTag(CMS_TAG);
   cacheLife("minutes");
   const qs = new URLSearchParams(params).toString();
   const res = await get<{ products: Product[] }>(`/products${qs ? `?${qs}` : ""}`);
@@ -51,6 +55,7 @@ export async function getProducts(params: Record<string, string> = {}): Promise<
 
 export async function getProduct(slug: string): Promise<{ product: Product; related: Product[] } | null> {
   "use cache";
+  cacheTag(CMS_TAG);
   cacheLife("minutes");
   const res = await get<{ product: Product; related: Product[] }>(`/products/${encodeURIComponent(slug)}`);
   if (res.ok) return res.data;
@@ -62,6 +67,7 @@ export async function getProduct(slug: string): Promise<{ product: Product; rela
 
 export async function getCategories(): Promise<Category[]> {
   "use cache";
+  cacheTag(CMS_TAG);
   cacheLife("hours");
   const res = await get<{ categories: Category[] }>("/categories");
   if (res.ok) return res.data.categories;
@@ -70,6 +76,7 @@ export async function getCategories(): Promise<Category[]> {
 
 export async function getSettings(): Promise<SiteSettings> {
   "use cache";
+  cacheTag(CMS_TAG);
   cacheLife("minutes");
   const res = await get<{ settings: SiteSettings }>("/settings");
   return res.ok ? res.data.settings : fallbackContent.settings;
@@ -77,6 +84,7 @@ export async function getSettings(): Promise<SiteSettings> {
 
 export async function getOffers(): Promise<Offer[]> {
   "use cache";
+  cacheTag(CMS_TAG);
   cacheLife("minutes");
   const res = await get<{ offers: Offer[] }>("/offers");
   return res.ok ? res.data.offers : fallbackContent.offers;
@@ -84,6 +92,7 @@ export async function getOffers(): Promise<Offer[]> {
 
 export async function getTestimonials(): Promise<Testimonial[]> {
   "use cache";
+  cacheTag(CMS_TAG);
   cacheLife("minutes");
   const res = await get<{ testimonials: Testimonial[] }>("/testimonials");
   return res.ok ? res.data.testimonials : fallbackContent.testimonials;
@@ -91,6 +100,7 @@ export async function getTestimonials(): Promise<Testimonial[]> {
 
 export async function getVideos(): Promise<Video[]> {
   "use cache";
+  cacheTag(CMS_TAG);
   cacheLife("minutes");
   const res = await get<{ videos: Video[] }>("/videos");
   return res.ok ? res.data.videos : fallbackContent.videos;
@@ -98,6 +108,7 @@ export async function getVideos(): Promise<Video[]> {
 
 export async function getPosts(): Promise<Post[]> {
   "use cache";
+  cacheTag(CMS_TAG);
   cacheLife("minutes");
   const res = await get<{ posts: Post[] }>("/posts");
   return res.ok ? res.data.posts : fallbackContent.posts.map((p) => ({ ...p, sections: undefined }));
@@ -105,8 +116,28 @@ export async function getPosts(): Promise<Post[]> {
 
 export async function getPost(slug: string): Promise<Post | null> {
   "use cache";
+  cacheTag(CMS_TAG);
   cacheLife("minutes");
   const res = await get<{ post: Post }>(`/posts/${encodeURIComponent(slug)}`);
   if (res.ok) return res.data.post;
   return fallbackContent.posts.find((p) => p.slug === slug) ?? null;
+}
+
+/** Inline-edited site text: { "home.stats.0.value": "2.4 lakh+", ... } overrides of the defaults in the components. */
+export async function getPageContent(): Promise<Record<string, unknown>> {
+  "use cache";
+  cacheTag(CMS_TAG);
+  cacheLife("minutes");
+  const res = await get<{ content: Record<string, unknown> }>("/page-content");
+  return res.ok ? res.data.content : {};
+}
+
+/** Whether the API is reachable (shown in the admin bar). */
+export async function apiHealth(): Promise<{ ok: boolean; store?: string }> {
+  try {
+    const res = await fetch(`${API_URL}/api/health`, { cache: "no-store", signal: AbortSignal.timeout(3000) });
+    return res.ok ? await res.json() : { ok: false };
+  } catch {
+    return { ok: false };
+  }
 }

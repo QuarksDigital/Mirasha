@@ -4,6 +4,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import AddToCart from "@/components/product/AddToCart";
+import { EditButton } from "@/components/edit/EditButton";
+import { isUploaded } from "@/lib/upload";
 import ProductCard from "@/components/product/ProductCard";
 import { getProduct, getProducts } from "@/lib/api";
 import { CATEGORY_NAMES } from "@/lib/format";
@@ -71,7 +73,8 @@ async function ProductDetails({ params }: { params: PageProps<"/products/[slug]"
         <section className="grid gap-10 pt-8 lg:grid-cols-[1.1fr_1fr] lg:gap-20">
           <div className="lg:sticky lg:top-24 lg:self-start">
             <div className="relative aspect-[5/6] overflow-hidden rounded-[36px] bg-bone">
-              <Image src={p.images[0]} alt={p.name} fill preload sizes="(min-width: 1024px) 55vw, 100vw" className="object-cover" />
+              <Image src={p.images[0]} unoptimized={isUploaded(p.images[0])} alt={p.name} fill preload sizes="(min-width: 1024px) 55vw, 100vw" className="object-cover" />
+              {p._id && <EditButton target={{ resource: "products", id: p._id }} label="Edit product, photos & prices" className="absolute right-4 top-4" />}
             </div>
           </div>
 

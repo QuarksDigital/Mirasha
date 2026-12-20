@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCart } from "@/components/providers/CartProvider";
 import { useAuth } from "@/components/providers/AuthProvider";
-import { postJSON } from "@/lib/client-api";
+import { getJSON, postJSON } from "@/lib/client-api";
 import { useQuote } from "./useQuote";
 import OrderSummary from "./OrderSummary";
+import ShopifyCheckout, { readLastCheckout } from "./ShopifyCheckout";
 
 const STATES = [
   "Andhra Pradesh", "Assam", "Bihar", "Chhattisgarh", "Delhi", "Goa", "Gujarat", "Haryana", "Himachal Pradesh",
@@ -16,7 +18,8 @@ const STATES = [
 
 export default function CheckoutForm() {
   const { items, clear, ready } = useCart();
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
+  const router = useRouter();
   const [couponInput, setCouponInput] = useState("");
   const [coupon, setCoupon] = useState("");
   const { quote, error, couponError } = useQuote(items, coupon);
@@ -24,6 +27,26 @@ export default function CheckoutForm() {
   const [orderNumber, setOrderNumber] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const address = user?.addresses?.[0];
+  // "shopify" when the backend has a Shopify store connected, else our own checkout
+  const [provider, setProvider] = useState<"shopify" | "internal" | null>(null);
+  const [resumeUrl, setResumeUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    getJSON<{ provider: "shopify" | "internal" }>("/checkout/config")
+      .then((r) => alive && setProvider(r.provider))
+      .catch(() => alive && setProvider("internal"));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from localStorage after mount
+    setResumeUrl(readLastCheckout()?.url ?? null);
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  // Buying needs an account: send signed-out shoppers to sign in, then straight back here.
+  useEffect(() => {
+    if (!loading && !user && !orderNumber) router.replace("/login?next=/checkout&reason=checkout");
+  }, [loading, user, orderNumber, router]);
 
   if (orderNumber) {
     return (
@@ -47,16 +70,30 @@ export default function CheckoutForm() {
     );
   }
 
+  if (loading || !user || !provider) {
+    return <p className="mt-10 text-muted">{!loading && !user ? "Taking you to sign in…" : "Loading…"}</p>;
+  }
+
   if (ready && items.length === 0) {
     return (
       <div className="mt-10">
         <p className="text-xl text-muted">Your cart is empty.</p>
+        {resumeUrl && (
+          <p className="mt-4 text-muted">
+            Didn&apos;t finish paying?{" "}
+            <a href={resumeUrl} className="link">
+              Go back to your payment page ›
+            </a>
+          </p>
+        )}
         <Link href="/shop" className="btn btn-brand mt-8">
           Continue shopping
         </Link>
       </div>
     );
   }
+
+  if (provider === "shopify") return <ShopifyCheckout />;
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();

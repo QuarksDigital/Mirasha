@@ -7,6 +7,7 @@ import QuantityStepper from "@/components/product/QuantityStepper";
 import { formatPrice } from "@/lib/format";
 import { useQuote } from "./useQuote";
 import OrderSummary from "./OrderSummary";
+import { isUploaded } from "@/lib/upload";
 
 export default function CartView() {
   const { items, setQuantity, remove, ready } = useCart();
@@ -31,7 +32,7 @@ export default function CartView() {
         {items.map((item) => (
           <li key={item.sku} className="flex gap-5 py-8 md:gap-8">
             <Link href={`/products/${item.slug}`} className="relative h-28 w-28 shrink-0 overflow-hidden rounded-3xl bg-bone md:h-36 md:w-36">
-              <Image src={item.image} alt={item.name} fill sizes="144px" className="object-cover" />
+              <Image src={item.image} unoptimized={isUploaded(item.image)} alt={item.name} fill sizes="144px" className="object-cover" />
             </Link>
             <div className="flex flex-1 flex-col">
               <div className="flex justify-between gap-4">

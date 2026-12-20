@@ -1,5 +1,7 @@
 "use client";
 
+import { T } from "@/components/edit/T";
+
 import { useState } from "react";
 
 export default function Newsletter() {
@@ -8,10 +10,10 @@ export default function Newsletter() {
   return (
     <section className="border-t border-line/60 py-24 md:py-32">
       <div className="container-x mx-auto max-w-2xl text-center">
-        <h2 className="headline text-4xl md:text-5xl">Seasonal wisdom, in your inbox.</h2>
-        <p className="mt-4 text-lg text-muted">Ritucharya guides, dosha tips and early access to new formulations. Plus 10% off your first order.</p>
+        <T as="h2" k="home.newsletter.title" d="Seasonal wisdom, in your inbox." className="headline block text-4xl md:text-5xl" />
+        <T as="p" k="home.newsletter.body" d="Ritucharya guides, dosha tips and early access to new formulations. Plus 10% off your first order." className="mt-4 text-lg text-muted" />
         {done ? (
-          <p className="mt-10 text-lg font-medium text-gold">Thanks - you&apos;re on the list.</p>
+          <p className="mt-10 text-lg font-medium text-gold"><T k="home.newsletter.thanks" d="Thanks - you're on the list." /></p>
         ) : (
           <form
             className="mx-auto mt-10 flex max-w-md flex-col gap-3 sm:flex-row"

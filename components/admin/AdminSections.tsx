@@ -59,6 +59,9 @@ interface Order {
   items: { name: string; label: string; quantity: number; lineTotal: number }[];
   trackingNumber?: string;
   adminNote?: string;
+  source?: "shopify";
+  paymentGateway?: string;
+  shopifyAdminUrl?: string | null;
   timeline?: { status: string; at: string; by?: string }[];
 }
 
@@ -219,7 +222,10 @@ export function Orders() {
                 {o.customer?.name} · {new Date(o.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
               </span>
               <span className="text-sm font-semibold">{formatPrice(o.total)}</span>
-              <span className="rounded-full bg-bone px-3 py-1 text-xs">{STATUS_LABEL[o.status] ?? o.status}</span>
+              <span className="flex items-center gap-2">
+                {o.source === "shopify" && <span className="rounded-full bg-brand-soft px-3 py-1 text-xs text-brand">Shopify</span>}
+                <span className="rounded-full bg-bone px-3 py-1 text-xs">{STATUS_LABEL[o.status] ?? o.status}</span>
+              </span>
             </button>
             {open === o._id && (
               <div className="grid gap-5 border-t border-line/70 px-5 py-5 text-sm md:grid-cols-3">
@@ -254,9 +260,19 @@ export function Orders() {
                   )}
                 </div>
                 <div className="space-y-3">
+                  {o.source === "shopify" && (
+                    <div className="rounded-xl bg-brand-soft p-3 text-xs text-brand">
+                      Paid through Shopify{o.paymentGateway ? ` (${o.paymentGateway})` : ""}. Payment, refunds and fulfilment are managed in Shopify and update here automatically.
+                      {o.shopifyAdminUrl && (
+                        <a href={o.shopifyAdminUrl} target="_blank" rel="noreferrer" className="mt-1 block font-medium underline">
+                          Open in Shopify admin ↗
+                        </a>
+                      )}
+                    </div>
+                  )}
                   <label className="block">
                     <span className="text-xs text-muted">Status</span>
-                    <select value={o.status} disabled={busy === o._id} onChange={(e) => patch(o._id, { status: e.target.value })} className="field mt-1 !h-10">
+                    <select value={o.status} disabled={busy === o._id || o.source === "shopify"} onChange={(e) => patch(o._id, { status: e.target.value })} className="field mt-1 !h-10">
                       {data.statuses.map((s) => (
                         <option key={s} value={s}>
                           {STATUS_LABEL[s] ?? s}

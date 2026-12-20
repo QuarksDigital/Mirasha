@@ -1,3 +1,4 @@
+import { T } from "@/components/edit/T";
 import Link from "next/link";
 import Reveal from "@/components/ui/Reveal";
 import SectionHead from "@/components/ui/SectionHead";
@@ -47,21 +48,21 @@ export default function Doshas() {
       <div className="container-x">
         <SectionHead
           center
-          eyebrow="The three doshas"
-          title="Made for your constitution."
-          subtitle="Ayurveda treats the person, not just the symptom. Every body is a unique balance of three energies."
+          eyebrow={<T k="home.doshas.eyebrow" d="The three doshas" />}
+          title={<T k="home.doshas.title" d="Made for your constitution." />}
+          subtitle={<T k="home.doshas.subtitle" d="Ayurveda treats the person, not just the symptom. Every body is a unique balance of three energies." />}
         />
         <div className="grid gap-5 lg:grid-cols-3">
           {DOSHAS.map((d) => (
             <div key={d.name} data-reveal className={`${d.tint} flex flex-col rounded-[28px] p-8 md:p-10`}>
-              <p className="text-sm text-muted">{d.elements}</p>
-              <h3 className={`headline mt-2 text-5xl ${d.accent}`}>{d.name}</h3>
-              <p className="mt-6 text-sm font-medium">{d.qualities}</p>
-              <p className="mt-2 leading-relaxed text-muted">When out of balance: {d.imbalance}</p>
+              <T as="p" k={`home.doshas.${d.name}.elements`} d={d.elements} className="text-sm text-muted" />
+              <T as="h3" k={`home.doshas.${d.name}.name`} d={d.name} className={`headline mt-2 text-5xl ${d.accent}`} />
+              <T as="p" k={`home.doshas.${d.name}.qualities`} d={d.qualities} className="mt-6 text-sm font-medium" />
+              <T as="p" k={`home.doshas.${d.name}.imbalance`} d={`When out of balance: ${d.imbalance}`} className="mt-2 leading-relaxed text-muted" />
               <div className="mt-10 flex flex-wrap gap-x-5 gap-y-2 border-t border-black/10 pt-6">
                 {d.picks.map((p) => (
                   <Link key={p.slug} href={`/products/${p.slug}`} className="link text-[15px]">
-                    {p.name} ›
+                    <T k={`home.doshas.${d.name}.pick.${p.slug}`} d={`${p.name} ›`} />
                   </Link>
                 ))}
               </div>

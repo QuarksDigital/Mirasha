@@ -1,10 +1,14 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import type { CartItem } from "@/lib/types";
+import { useAuth } from "./AuthProvider";
 
 const STORAGE_KEY = "mirasha-cart-v1";
 const MAX_QTY = 20;
+// An item a signed-out shopper tried to add; added for them once they've signed in.
+const PENDING_KEY = "mirasha-pending-add";
 
 interface CartContextValue {
   items: CartItem[];
@@ -26,6 +30,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [ready, setReady] = useState(false);
+  const { user, loading } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
 
   // Hydrate from localStorage after mount (not during render) to avoid an SSR mismatch.
   useEffect(() => {
@@ -44,7 +51,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     } catch {}
   }, [items, ready]);
 
-  const add = useCallback<CartContextValue["add"]>((item, quantity = 1) => {
+  const addNow = useCallback((item: Omit<CartItem, "quantity">, quantity = 1) => {
     setItems((prev) => {
       const existing = prev.find((i) => i.sku === item.sku);
       if (existing) {
@@ -54,6 +61,32 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     });
     setIsOpen(true);
   }, []);
+
+  // Adding to the cart (and so buying) needs an account: signed-out shoppers go to sign in
+  // first, and the item they picked is added as soon as they're back.
+  const add = useCallback<CartContextValue["add"]>(
+    (item, quantity = 1) => {
+      if (user) return addNow(item, quantity);
+      if (loading) return;
+      try {
+        sessionStorage.setItem(PENDING_KEY, JSON.stringify({ item, quantity }));
+      } catch {}
+      router.push(`/login?next=${encodeURIComponent(pathname || "/")}&reason=cart`);
+    },
+    [user, loading, addNow, router, pathname]
+  );
+
+  useEffect(() => {
+    if (!user || !ready) return;
+    try {
+      const pending = sessionStorage.getItem(PENDING_KEY);
+      if (!pending) return;
+      sessionStorage.removeItem(PENDING_KEY);
+      const { item, quantity } = JSON.parse(pending);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time hand-off from sessionStorage after sign-in
+      addNow(item, quantity);
+    } catch {}
+  }, [user, ready, addNow]);
 
   const setQuantity = useCallback((sku: string, quantity: number) => {
     setItems((prev) =>
