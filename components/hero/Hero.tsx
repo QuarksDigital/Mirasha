@@ -157,7 +157,9 @@ export default function Hero() {
     // inside an element React owns, so React never tries to insert the next page beside a
     // node GSAP relocated (that crashed client-side navigation with an insertBefore error).
     <div className="hero-pin-host">
-    <section ref={root} className="relative h-svh w-full overflow-hidden bg-paper" aria-label="Introduction">
+    {/* Mobile uses dvh so the hero tracks the browser bar as it hides/shows (svh left a blank strip).
+        While pinned, GSAP writes a fixed px height inline; the !important mobile rules keep dvh in charge. */}
+    <section ref={root} className="relative h-svh w-full overflow-hidden bg-paper max-md:h-dvh! max-md:max-h-none!" aria-label="Introduction">
       {/* Layer 0 - what the black curtain reveals */}
       <div className="absolute inset-0 flex items-center justify-center bg-paper pt-14">
         <div className="container-x text-center">

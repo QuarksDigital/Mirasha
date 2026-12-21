@@ -7,6 +7,7 @@ import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import CartDrawer from "@/components/layout/CartDrawer";
 import Loader from "@/components/layout/Loader";
+import ScrollBar from "@/components/layout/ScrollBar";
 import FloatingActions from "@/components/layout/FloatingActions";
 import OfferMarquee from "@/components/ui/OfferMarquee";
 import { SITE_URL } from "@/lib/config";
@@ -53,6 +54,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
               <Footer />
               <CartDrawer />
               <FloatingActions whatsappNumber={settings.whatsappNumber} whatsappMessage={settings.whatsappMessage} />
+              <ScrollBar />
               <Loader />
             </SmoothScroll>
           </CartProvider>

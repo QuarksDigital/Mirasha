@@ -30,6 +30,7 @@ const RESOURCES: Record<string, string> = {
   knowledge: "Assistant knowledge",
   orders: "Orders",
   users: "Customers",
+  subscribers: "Subscribers",
   settings: "Settings",
   uploads: "Uploads",
   auth: "Sign-ins",

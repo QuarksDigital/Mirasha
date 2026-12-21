@@ -3,9 +3,12 @@
 import { T } from "@/components/edit/T";
 
 import { useState } from "react";
+import { postJSON } from "@/lib/client-api";
 
 export default function Newsletter() {
   const [done, setDone] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   return (
     <section className="border-t border-line/60 py-24 md:py-32">
@@ -17,20 +20,34 @@ export default function Newsletter() {
         ) : (
           <form
             className="mx-auto mt-10 flex max-w-md flex-col gap-3 sm:flex-row"
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
-              // TODO: POST to /api/newsletter once the email provider is chosen
-              setDone(true);
+              const email = String(new FormData(e.currentTarget).get("email") ?? "");
+              setBusy(true);
+              setError(null);
+              try {
+                await postJSON("/newsletter", { email, source: "home" });
+                setDone(true);
+              } catch (err) {
+                setError((err as Error).message || "Couldn't subscribe - please try again.");
+              } finally {
+                setBusy(false);
+              }
             }}
           >
             <label htmlFor="nl-email" className="sr-only">
               Email address
             </label>
-            <input id="nl-email" type="email" required placeholder="Email address" className="field !rounded-full" />
-            <button type="submit" className="btn btn-primary">
-              Subscribe
+            <input id="nl-email" name="email" type="email" required autoComplete="email" maxLength={254} placeholder="Email address" className="field !rounded-full" />
+            <button type="submit" disabled={busy} className="btn btn-primary">
+              {busy ? "Subscribing…" : "Subscribe"}
             </button>
           </form>
+        )}
+        {error && !done && (
+          <p role="alert" className="mt-3 text-sm text-red-700">
+            {error}
+          </p>
         )}
       </div>
     </section>

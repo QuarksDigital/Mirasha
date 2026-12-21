@@ -56,6 +56,7 @@ export default function Loader() {
     const start = performance.now();
     const shown = { value: 0 };
     let finished = false;
+    let finishTimer: ReturnType<typeof setTimeout> | undefined;
 
     const render = () => {
       const pct = Math.round(shown.value * 100);
@@ -68,6 +69,9 @@ export default function Loader() {
       finished = true;
       unsubscribe();
       clearTimeout(failsafe);
+      // Stop the "creep towards 95%" tween first: it runs longer than this one and would
+      // otherwise pull the counter back from 100 to 95 after it got there.
+      gsap.killTweensOf(shown);
       gsap
         .timeline()
         .to(shown, { value: 1, duration: 0.35, ease: "power2.out", onUpdate: render })
@@ -83,10 +87,14 @@ export default function Loader() {
     };
 
     const update = () => {
-      gsap.to(shown, { value: progress() * 0.95, duration: 0.6, ease: "power2.out", overwrite: true, onUpdate: render });
-      if (progress() === 1) {
+      if (finished) return;
+      // Only ever count up: a task registering late lowers progress(), but the counter
+      // shouldn't step back. 95% is the most it shows until everything is ready.
+      const value = Math.max(shown.value, progress() * 0.95);
+      gsap.to(shown, { value, duration: 0.6, ease: "power2.out", overwrite: true, onUpdate: render });
+      if (progress() === 1 && !finishTimer) {
         const wait = Math.max(0, MIN_MS - (performance.now() - start));
-        setTimeout(finish, wait);
+        finishTimer = setTimeout(finish, wait);
       }
     };
 
@@ -97,6 +105,8 @@ export default function Loader() {
     return () => {
       unsubscribe();
       clearTimeout(failsafe);
+      clearTimeout(finishTimer);
+      gsap.killTweensOf(shown);
       document.documentElement.classList.remove("is-loading");
     };
   }, []);

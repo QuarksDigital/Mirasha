@@ -8,7 +8,7 @@ import Logo from "@/components/layout/Logo";
 import ResourceManager from "./ResourceManager";
 import ActivityLog from "./ActivityLog";
 import { RESOURCES } from "./schemas";
-import { Assistant, Customers, Dashboard, Orders, Settings, syncCatalogue } from "./AdminSections";
+import { Assistant, Customers, Dashboard, Orders, Settings, Subscribers, syncCatalogue } from "./AdminSections";
 
 const TABS = [
   { id: "dashboard", label: "Dashboard" },
@@ -20,6 +20,7 @@ const TABS = [
   { id: "testimonials", label: "Reviews" },
   { id: "videos", label: "Videos" },
   { id: "customers", label: "Customers" },
+  { id: "subscribers", label: "Subscribers" },
   { id: "assistant", label: "AI assistant" },
   { id: "settings", label: "Settings" },
   { id: "activity", label: "Activity log" },
@@ -86,6 +87,7 @@ export default function AdminApp() {
   if (tab === "dashboard") body = <Dashboard />;
   else if (tab === "orders") body = <Orders />;
   else if (tab === "customers") body = <Customers />;
+  else if (tab === "subscribers") body = <Subscribers />;
   else if (tab === "assistant") body = <Assistant />;
   else if (tab === "settings") body = <Settings />;
   else if (tab === "activity") body = <ActivityLog />;

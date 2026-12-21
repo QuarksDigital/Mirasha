@@ -60,6 +60,17 @@ body {
   overflow-x: clip;
 }
 
+/* No browser scrollbars anywhere: the page shows its own themed bar (components/layout/ScrollBar.tsx).
+   Scrolling itself (wheel, touch, keyboard) is unchanged. */
+* {
+  scrollbar-width: none;
+}
+*::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
 /* Lenis */
 html.lenis,
 html.lenis body {
@@ -347,4 +358,124 @@ html[data-editing] [data-reveal] {
 }
 html[data-editing] .cms-text {
   pointer-events: auto;
+}
+
+/* ---------- Themed scroll bar (components/layout/ScrollBar.tsx) ----------
+   A ray of light that grows down from the top of the screen to the reading position (at the end
+   of the page it spans the full height), with a softly glowing bulb at its tip. The ray's length
+   follows the scroll with a little inertia (set in JS). */
+.mscroll {
+  position: fixed;
+  top: 0;
+  right: 4px;
+  bottom: 12px;
+  z-index: 66; /* above the page, below the floating buttons (70), cart (72) and chat (75) */
+  width: 16px;
+  transition: opacity 0.5s ease;
+  touch-action: none;
+  cursor: pointer;
+}
+.mscroll[data-hidden] {
+  opacity: 0;
+  pointer-events: none;
+}
+/* the faint path the light travels along */
+.mscroll-rail {
+  position: absolute;
+  inset-block: 0;
+  left: 50%;
+  width: 1px;
+  transform: translateX(-50%);
+  background: linear-gradient(to bottom, transparent, rgb(47 143 91 / 0.18) 12%, rgb(47 143 91 / 0.18) 88%, transparent);
+}
+/* the ray: fades in from nothing at the top, brightest at the bulb */
+.mscroll-ray {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 2px;
+  height: 0;
+  transform: translateX(-50%);
+  border-radius: 0 0 2px 2px;
+  background: linear-gradient(to bottom, rgb(120 240 170 / 0) 0%, rgb(120 240 170 / 0.35) 30%, rgb(150 248 190 / 0.85) 85%, #e9fff2 100%);
+  pointer-events: none;
+  will-change: height;
+}
+/* soft halo around the ray, plus a faint shimmer of light travelling down it */
+.mscroll-ray::before,
+.mscroll-ray::after {
+  content: "";
+  position: absolute;
+  inset: 0 -5px;
+  border-radius: 999px;
+  pointer-events: none;
+}
+.mscroll-ray::before {
+  background: linear-gradient(to bottom, rgb(74 222 128 / 0) 0%, rgb(74 222 128 / 0.22) 45%, rgb(110 240 160 / 0.5) 100%);
+  filter: blur(5px);
+}
+.mscroll-ray::after {
+  inset: 0;
+  background: linear-gradient(to bottom, transparent 0, rgb(255 255 255 / 0.55) 40px, transparent 80px) 0 -80px / 100% 240px repeat-y;
+  mix-blend-mode: screen;
+  opacity: 0.6;
+  animation: mscroll-shimmer 3.2s linear infinite;
+}
+@keyframes mscroll-shimmer {
+  to {
+    background-position: 0 160px;
+  }
+}
+/* the glowing bulb at the tip of the ray */
+.mscroll-bulb {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 0 22%, #b6ffd2 45%, #4fdc8c 75%, rgb(47 191 111 / 0.6) 100%);
+  box-shadow: 0 0 6px 2px rgb(140 250 185 / 0.9), 0 0 18px 6px rgb(74 222 128 / 0.45), 0 0 36px 12px rgb(47 143 91 / 0.22);
+  animation: mscroll-glow 2.6s ease-in-out infinite;
+  will-change: transform;
+  cursor: grab;
+}
+.mscroll[data-dragging] .mscroll-bulb {
+  cursor: grabbing;
+}
+@keyframes mscroll-glow {
+  50% {
+    box-shadow: 0 0 8px 3px rgb(170 255 205 / 0.95), 0 0 24px 8px rgb(74 222 128 / 0.55), 0 0 44px 14px rgb(47 143 91 / 0.28);
+  }
+}
+@media (hover: hover) {
+  .mscroll:hover .mscroll-ray {
+    width: 3px;
+  }
+  .mscroll:hover .mscroll-rail {
+    background: linear-gradient(to bottom, transparent, rgb(47 143 91 / 0.32) 12%, rgb(47 143 91 / 0.32) 88%, transparent);
+  }
+}
+/* phones: no dragging (the page is scrolled by touch), and it fades out a moment after scrolling stops */
+@media (pointer: coarse) {
+  .mscroll {
+    right: 2px;
+    width: 10px;
+    pointer-events: none;
+  }
+  .mscroll-bulb {
+    width: 7px;
+    height: 7px;
+    margin: -3.5px 0 0 -3.5px;
+  }
+  .mscroll[data-idle] {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mscroll-bulb,
+  .mscroll-ray::after {
+    animation: none;
+  }
 }

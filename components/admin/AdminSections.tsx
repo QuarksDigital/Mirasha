@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { getJSON, patchJSON, postJSON, putJSON } from "@/lib/client-api";
+import { deleteJSON, getJSON, patchJSON, postJSON, putJSON } from "@/lib/client-api";
 import { formatPrice } from "@/lib/format";
 import { STATUS_LABEL } from "@/components/account/AccountView";
 import ResourceManager from "./ResourceManager";
@@ -382,6 +382,85 @@ export function Customers() {
 interface ChatLogs {
   last30Days: { conversations: number; estimatedUsd: number; estimatedInr: number };
   logs: { _id: string; question: string; createdAt: string; estimatedInr: number; sources?: string[]; stopReason?: string }[];
+}
+
+type Subscriber = { _id: string; email: string; status: string; source?: string; userId?: string | null; subscribedAt: string };
+
+/** Emails collected by the "latest offers" box on the home page. */
+export function Subscribers() {
+  const { data, error, reload } = useLoad<{ items: Subscriber[] }>("/admin/subscribers");
+  const [q, setQ] = useState("");
+  const all = data?.items ?? [];
+  const visible = all.filter((s) => !q || s.email.includes(q.trim().toLowerCase()));
+
+  const exportCsv = () => {
+    const rows = [["email", "status", "source", "subscribed_at"], ...all.map((s) => [s.email, s.status, s.source ?? "", s.subscribedAt])];
+    const csv = rows.map((r) => r.map((v) => `"${String(v).replaceAll('"', '""')}"`).join(",")).join("\r\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: `mirasha-subscribers-${new Date().toISOString().slice(0, 10)}.csv` });
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-center gap-3">
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search emails" className="field !h-10 max-w-xs !rounded-full" />
+        <p className="text-sm text-muted">
+          {all.length} subscriber{all.length === 1 ? "" : "s"}
+        </p>
+        <button type="button" onClick={exportCsv} disabled={!all.length} className="btn btn-primary ml-auto !h-10 !px-5 text-sm">
+          Export CSV
+        </button>
+      </div>
+      {error && <p className="mt-4 text-red-700">{error}</p>}
+      <div className="mt-5 overflow-x-auto rounded-2xl border border-line/70 bg-white">
+        <table className="w-full min-w-[560px] text-left text-sm">
+          <thead className="bg-bone text-xs uppercase tracking-wide text-muted">
+            <tr>
+              <th className="px-4 py-3 font-medium">Email</th>
+              <th className="px-4 py-3 font-medium">Subscribed</th>
+              <th className="px-4 py-3 font-medium">Account</th>
+              <th className="px-4 py-3" />
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line/60">
+            {visible.map((s) => (
+              <tr key={s._id}>
+                <td className="px-4 py-3 font-medium">{s.email}</td>
+                <td className="px-4 py-3 text-muted">{new Date(s.subscribedAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</td>
+                <td className="px-4 py-3 text-muted">{s.userId ? "Registered" : "-"}</td>
+                <td className="px-4 py-3 text-right">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (!confirm(`Remove ${s.email} from the list?`)) return;
+                      try {
+                        await deleteJSON(`/admin/subscribers/${s._id}`);
+                        await reload();
+                      } catch (e) {
+                        alert((e as Error).message);
+                      }
+                    }}
+                    className="text-red-700 hover:underline"
+                  >
+                    Remove
+                  </button>
+                </td>
+              </tr>
+            ))}
+            {data && !visible.length && (
+              <tr>
+                <td colSpan={4} className="px-4 py-10 text-center text-muted">
+                  {all.length ? "No emails match your search." : "No subscribers yet. Sign-ups from the home page appear here."}
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
 }
 
 export function Assistant() {
