@@ -3,11 +3,13 @@ import ProductCard from "@/components/product/ProductCard";
 import CopyCode from "@/components/ui/CopyCode";
 import { getOffers, getProducts } from "@/lib/api";
 import { formatPrice } from "@/lib/format";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
+  path: "/offers",
   title: "Offers & combos",
   description: "Current Mirasha offers, coupon codes and money-saving wellness combos.",
-};
+});
 
 export default async function OffersPage() {
   const [offers, combos] = await Promise.all([getOffers(), getProducts({ combos: "true" })]);

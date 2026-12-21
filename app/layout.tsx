@@ -26,11 +26,11 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: "Mirasha - The Art of Inner Harmony", template: "%s - Mirasha" },
   description: DESCRIPTION,
-  alternates: { canonical: "/" },
+  // No site-wide canonical here: each page sets its own (lib/seo.ts), otherwise every page
+  // would tell search engines it is a copy of the home page.
   openGraph: {
     type: "website",
     siteName: "Mirasha",
-    url: SITE_URL,
     title: "Mirasha - The Art of Inner Harmony",
     description: DESCRIPTION,
     images: ["/products/shilajit-resin.jpg"],

@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import ShopGrid from "@/components/shop/ShopGrid";
 import { getProducts } from "@/lib/api";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
+  path: "/shop",
   title: "Shop all products",
   description: "Shop Mirasha's Ayurvedic and modern wellness range and money-saving combos: Shilajit, collagen, magnesium, vitamin B12, apple cider vinegar and more.",
-};
+});
 
 export default async function ShopPage() {
   const products = await getProducts();

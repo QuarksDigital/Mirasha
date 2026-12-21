@@ -7,6 +7,7 @@ import ProductCard from "@/components/product/ProductCard";
 import ReadingProgress from "@/components/blog/ReadingProgress";
 import Reveal from "@/components/ui/Reveal";
 import { getPost, getPosts, getProducts } from "@/lib/api";
+import { articleLd, jsonLd, pageMeta } from "@/lib/seo";
 import { isUploaded } from "@/lib/upload";
 
 export async function generateStaticParams() {
@@ -18,12 +19,8 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/blog/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const post = await getPost(slug);
-  if (!post) return { title: "Article not found" };
-  return {
-    title: post.title,
-    description: post.excerpt,
-    openGraph: { title: post.title, description: post.excerpt, images: [post.cover], type: "article" },
-  };
+  if (!post) return { title: "Article not found", robots: { index: false } };
+  return pageMeta({ path: `/blog/${post.slug}`, title: post.title, description: post.excerpt, image: post.cover, type: "article" });
 }
 
 export default function BlogPostPage({ params }: PageProps<"/blog/[slug]">) {
@@ -44,6 +41,7 @@ async function Article({ params }: { params: PageProps<"/blog/[slug]">["params"]
 
   return (
     <article className="pt-24">
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(articleLd(post))} />
       <ReadingProgress />
       <Reveal as="section" className="container-x grid items-center gap-10 pb-16 pt-12 md:grid-cols-[1.1fr_1fr] md:gap-16 md:pt-20">
         <div>

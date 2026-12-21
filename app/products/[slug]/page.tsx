@@ -9,6 +9,7 @@ import { isUploaded } from "@/lib/upload";
 import ProductCard from "@/components/product/ProductCard";
 import { getProduct, getProducts } from "@/lib/api";
 import { CATEGORY_NAMES } from "@/lib/format";
+import { breadcrumbLd, jsonLd, pageMeta, productLd } from "@/lib/seo";
 
 export async function generateStaticParams() {
   const products = await getProducts();
@@ -19,8 +20,9 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/products/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const data = await getProduct(slug);
-  if (!data) return { title: "Product not found" };
-  return { title: data.product.name, description: `${data.product.tagline}. ${data.product.description.slice(0, 140)}` };
+  if (!data) return { title: "Product not found", robots: { index: false } };
+  const p = data.product;
+  return pageMeta({ path: `/products/${p.slug}`, title: p.name, description: `${p.tagline}. ${p.description.slice(0, 140)}`, image: p.images[0] });
 }
 
 export default function ProductPage({ params }: PageProps<"/products/[slug]">) {
@@ -63,6 +65,11 @@ async function ProductDetails({ params }: { params: PageProps<"/products/[slug]"
 
   return (
     <div className="pt-24">
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(productLd(p))} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={jsonLd(breadcrumbLd([{ name: "Shop", path: "/shop" }, { name: CATEGORY_NAMES[p.category] ?? p.category, path: `/shop?category=${p.category}` }, { name: p.name, path: `/products/${p.slug}` }]))}
+      />
       <div className="container-x">
         <nav className="flex flex-wrap gap-1.5 pt-6 text-sm text-muted" aria-label="Breadcrumb">
           <Link href="/shop" className="hover:text-ink">Shop</Link>

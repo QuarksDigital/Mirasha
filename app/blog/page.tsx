@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import BlogIndex from "@/components/blog/BlogIndex";
 import { getPosts } from "@/lib/api";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
+  path: "/blog",
   title: "The journal",
   description: "Guides to Ayurveda and the ingredients behind Mirasha: Shilajit, collagen, magnesium, vitamin B12, apple cider vinegar, moringa, rosemary and sea buckthorn.",
-};
+});
 
 export default async function BlogPage() {
   const posts = await getPosts();
