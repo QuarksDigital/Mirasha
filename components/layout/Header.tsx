@@ -35,11 +35,11 @@ export default function Header({ shopifyUrl, marquee }: { shopifyUrl?: string; m
               {item.label}
             </Link>
           ))}
-          {shopifyUrl && (
+          {/* {shopifyUrl && (
             <a href={shopifyUrl} target="_blank" rel="noreferrer" className="text-[13px] opacity-80 transition-opacity hover:opacity-100">
               Shopify ↗
             </a>
-          )}
+          )} */}
         </nav>
 
         <div className="flex items-center gap-0.5">
