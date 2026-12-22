@@ -37,7 +37,7 @@ async function Article({ params }: { params: PageProps<"/blog/[slug]">["params"]
   if (!post) notFound();
   const related = (post.relatedProducts ?? []).map((s) => products.find((p) => p.slug === s)).filter((p) => p !== undefined).slice(0, 4);
   const more = posts.filter((p) => p.slug !== post.slug).slice(0, 3);
-  const date = new Date(post.publishedAt).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
+  const date = new Date(post.publishedAt).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
 
   return (
     <article className="pt-[var(--nav)]">

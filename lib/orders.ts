@@ -21,6 +21,14 @@ export interface CustomerOrder {
   can: { cancel: boolean; return: boolean };
 }
 
+/** The way of an order, as its progress bar shows it. */
+export const STEPS = [
+  { id: "paid", label: "Order placed" },
+  { id: "processing", label: "Being packed" },
+  { id: "shipped", label: "Shipped" },
+  { id: "delivered", label: "Delivered" },
+];
+
 export const STATUS_LABEL: Record<string, string> = {
   pending_payment: "Awaiting payment",
   paid: "Paid",
@@ -34,4 +42,4 @@ export const STATUS_LABEL: Record<string, string> = {
 export const REQUEST_LABEL: Record<string, string> = { cancel: "Cancellation", return: "Return", help: "Help" };
 export const REQUEST_STATUS: Record<string, string> = { open: "Waiting for our reply", accepted: "Accepted", declined: "Declined", done: "Completed" };
 
-export const orderDate = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+export const orderDate = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });

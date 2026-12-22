@@ -39,12 +39,25 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
+// Development only: antivirus extensions (Bitdefender's "bis_" marks) write attributes into the page before React
+// starts, and React then reports each one as a hydration error. Take them off again while the page loads.
+const DROP_EXTENSION_MARKS = `(function(){
+  var marks=["bis_skin_checked","bis_size","bis_id"], any=marks.map(function(m){return "["+m+"]"}).join();
+  function clean(el){marks.forEach(function(m){el.removeAttribute(m)})}
+  function sweep(el){if(el.matches&&el.matches(any))clean(el);if(el.querySelectorAll)el.querySelectorAll(any).forEach(clean)}
+  sweep(document.documentElement);
+  var o=new MutationObserver(function(list){list.forEach(function(m){m.type==="attributes"?clean(m.target):m.addedNodes.forEach(sweep)})});
+  o.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:marks});
+  setTimeout(function(){o.disconnect()},15000);
+})()`;
+
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const [settings, pageContent] = await Promise.all([getSettings(), getPageContent()]);
   return (
     <html lang="en" suppressHydrationWarning className={`${inter.variable} ${interTight.variable} ${cormorant.variable} antialiased`}>
       {/* suppressHydrationWarning: browser extensions inject attributes before React loads */}
       <body className="min-h-screen" suppressHydrationWarning>
+        {process.env.NODE_ENV === "development" && <script dangerouslySetInnerHTML={{ __html: DROP_EXTENSION_MARKS }} />}
         <AuthProvider>
           <EditProvider initialContent={pageContent}>
           <CartProvider>

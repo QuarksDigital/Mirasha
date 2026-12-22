@@ -8,7 +8,7 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { useCart } from "@/components/providers/CartProvider";
 import { getJSON, postJSON } from "@/lib/client-api";
 import { formatPrice } from "@/lib/format";
-import { orderDate, REQUEST_LABEL, REQUEST_STATUS, STATUS_LABEL, type CustomerOrder } from "@/lib/orders";
+import { orderDate, REQUEST_LABEL, REQUEST_STATUS, STATUS_LABEL, STEPS, type CustomerOrder } from "@/lib/orders";
 import type { Product, SiteSettings } from "@/lib/types";
 import { isUploaded } from "@/lib/upload";
 import Notice from "@/components/ui/Notice";
@@ -18,12 +18,6 @@ import ReviewForm from "@/components/product/ReviewForm";
 import Stars from "@/components/product/Stars";
 import { useMyReviews, type MyReview } from "@/lib/my-reviews";
 
-const STEPS = [
-  { id: "paid", label: "Order placed" },
-  { id: "processing", label: "Being packed" },
-  { id: "shipped", label: "Shipped" },
-  { id: "delivered", label: "Delivered" },
-];
 const REASONS: Record<string, string[]> = {
   cancel: ["Ordered by mistake", "Found a better price", "Delivery takes too long", "Want to change the address or items", "Other"],
   return: ["Arrived damaged", "Wrong item received", "Item missing", "No longer needed (unopened)", "Other"],

@@ -20,6 +20,8 @@ type Compare = {
   instant: boolean;
   instantError: string | null;
   ordersAutomatic?: boolean;
+  ordersRefused?: boolean;
+  orderIds?: { current: string; suffix: string; prefix: string; next: string; ok: boolean; lastNumber: number } | null;
   missingScopes: string[];
   rows: Row[];
   onlyInShopify: { title: string; handle: string; status: string }[];
@@ -148,9 +150,25 @@ export default function ShopifySync() {
           </p>
           {data.enabled && data.ordersAutomatic === false && (
             <p className="mt-1 text-sm text-muted">
-              Orders arrive through the notifications set up by hand in Shopify. To have orders and tracking connect themselves, add <code>read_orders</code> and <code>read_fulfillments</code> to the Shopify app and approve them.
+              Orders arrive through the notifications set up by hand in Shopify. {data.ordersRefused ? (
+                "To have orders and tracking connect themselves, the Shopify app needs “Protected customer data access”: request it in the app's API access settings, including name, email, phone and address."
+              ) : (
+                <>
+                  To have orders and tracking connect themselves, add <code>read_orders</code> and <code>read_fulfillments</code> to the Shopify app and approve them.
+                </>
+              )}
             </p>
           )}
+          {data.orderIds &&
+            (data.orderIds.ok ? (
+              <p className="mt-1 text-sm text-muted">
+                Order IDs are the same here and in Shopify. The next one is {data.orderIds.next}.{data.orderIds.lastNumber < 1_000_000 && ` After order number ${data.orderIds.lastNumber}, come back here for the new prefix.`}
+              </p>
+            ) : (
+              <Notice tone="warning" className="mt-2">
+                Order IDs in Shopify don&apos;t match yet. In Shopify, open Settings, General, Order ID, set the prefix to <b>{data.orderIds.prefix}</b> and leave the suffix empty. The next order is then {data.orderIds.next} everywhere.
+              </Notice>
+            ))}
           {data.enabled && data.instantError && <Notice tone="warning" className="mt-2">Instant updates aren&apos;t on yet: {data.instantError}</Notice>}
           {data.lastPullError && <Notice className="mt-2">Last check failed: {data.lastPullError}</Notice>}
         </div>

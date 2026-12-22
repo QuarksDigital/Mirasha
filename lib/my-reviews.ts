@@ -16,8 +16,9 @@ export function useMyReviews(): [Mine | null, (r: MyReview) => void] {
   useEffect(() => {
     if (!id) return;
     let alive = true;
-    getJSON<Mine>("/account/reviews")
-      .then((r) => alive && setMine({ ...r, of: id }))
+    // a backend one version behind leaves some of these out; the page must still open
+    getJSON<{ reviews?: Partial<MyReview>[]; bought?: string[] }>("/account/reviews")
+      .then((r) => alive && setMine({ reviews: (r.reviews ?? []).map((x) => ({ ...x, images: x.images ?? [] }) as MyReview), bought: r.bought ?? [], of: id }))
       .catch(() => alive && setMine({ reviews: [], bought: [], of: id }));
     return () => {
       alive = false;

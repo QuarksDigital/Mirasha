@@ -230,7 +230,7 @@ export function Orders() {
           <div key={o._id} className="rounded-2xl border border-line/70 bg-white">
             <button type="button" onClick={() => setOpen(open === o._id ? null : o._id)} className="flex w-full flex-wrap items-center justify-between gap-3 px-5 py-4 text-left">
               <span className="font-medium">
-                {o.orderNumber} {o.shopifyNumber && <span className="text-xs font-normal text-muted">Shopify {o.shopifyNumber}</span>}
+                {o.orderNumber} {o.shopifyNumber && o.shopifyNumber !== o.orderNumber && <span className="text-xs font-normal text-muted">Shopify {o.shopifyNumber}</span>}
               </span>
               <span className="text-sm text-muted">
                 {o.customer?.name} · {new Date(o.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}

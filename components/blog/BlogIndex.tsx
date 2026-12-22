@@ -12,7 +12,7 @@ import { isUploaded } from "@/lib/upload";
 
 gsap.registerPlugin(useGSAP);
 
-const formatDate = (d: string) => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+const formatDate = (d: string) => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 
 export default function BlogIndex({ posts }: { posts: Post[] }) {
   const [category, setCategory] = useState("All");

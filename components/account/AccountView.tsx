@@ -17,7 +17,7 @@ import { buildIndex, search } from "@/lib/semantic";
 import type { Product, SiteSettings } from "@/lib/types";
 import { isUploaded } from "@/lib/upload";
 import AddressForm from "./AddressForm";
-import { Help, MyReviews, Overview, Requests } from "./AccountSections";
+import { Help, MyReviews, Overview, OverviewMore, Requests } from "./AccountSections";
 import { PersonalDetails, Security } from "./ProfileForms";
 import Notice from "@/components/ui/Notice";
 import { ask, toast } from "@/lib/feedback";
@@ -111,7 +111,7 @@ export default function AccountView({ products, settings }: { products: Product[
         </div>
       </div>
 
-      <div className="mt-8 lg:grid lg:grid-cols-[230px_minmax(0,1fr)] lg:gap-10">
+      <div className="mt-8 lg:grid lg:grid-cols-[230px_minmax(0,1fr)] lg:gap-10 xl:gap-14">
         <div ref={row} className="relative -mx-5 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none] lg:mx-0 lg:flex-col lg:gap-1 lg:overflow-visible lg:px-0" role="tablist" aria-label="My account">
           {TABS.map((t) => (
             <button
@@ -129,7 +129,7 @@ export default function AccountView({ products, settings }: { products: Product[
         </div>
 
         <div key={tab} className="fade-up mt-8 min-w-0 lg:mt-0" role="tabpanel" aria-label={TABS.find((t) => t.id === tab)?.label}>
-          {tab === "overview" && <Overview user={user} orders={orders} products={products} settings={settings} go={go} />}
+          {tab === "overview" && <Overview orders={orders} failed={failed} go={go} />}
           {tab === "orders" && <Orders orders={orders} failed={failed} products={products} />}
           {tab === "requests" && <Requests orders={orders} failed={failed} />}
           {tab === "addresses" && <Addresses user={user} />}
@@ -141,6 +141,7 @@ export default function AccountView({ products, settings }: { products: Product[
           {tab === "help" && <Help settings={settings} />}
         </div>
       </div>
+      {tab === "overview" && <OverviewMore user={user} orders={orders} products={products} settings={settings} />}
     </div>
   );
 }
