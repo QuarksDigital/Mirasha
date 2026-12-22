@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "@/lib/feedback";
 
 /** Coupon code chip that copies itself to the clipboard. */
 export default function CopyCode({ code, tone = "light" }: { code: string; tone?: "light" | "dark" }) {
@@ -12,6 +13,7 @@ export default function CopyCode({ code, tone = "light" }: { code: string; tone?
         try {
           await navigator.clipboard.writeText(code);
           setCopied(true);
+          toast.success(`Code ${code} copied.`);
           setTimeout(() => setCopied(false), 1600);
         } catch {
           // clipboard blocked - the code is still visible to type

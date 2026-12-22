@@ -1,12 +1,13 @@
 import type { Quote } from "@/lib/types";
 import { formatPrice } from "@/lib/format";
+import Notice from "@/components/ui/Notice";
 
 export default function OrderSummary({ quote, error, children }: { quote: Quote | null; error: string | null; children?: React.ReactNode }) {
   return (
-    <aside className="h-fit rounded-[28px] bg-bone p-7 lg:sticky lg:top-24">
+    <aside className="h-fit rounded-[28px] bg-bone p-7 lg:sticky lg:top-[calc(var(--nav)+1rem)]">
       <h2 className="text-xl font-semibold tracking-tight">Summary</h2>
       {error ? (
-        <p className="mt-5 rounded-2xl bg-white p-4 text-sm">{error}</p>
+        <Notice className="mt-5">{error}</Notice>
       ) : !quote ? (
         <p className="mt-5 text-muted">Calculating…</p>
       ) : (

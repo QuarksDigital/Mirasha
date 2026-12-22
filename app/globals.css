@@ -212,6 +212,16 @@ html.lenis body {
   }
 }
 
+/* Height of the fixed header with its offers band; phones have a second row with the search */
+:root {
+  --nav: 104px;
+}
+@media (max-width: 767px) {
+  :root {
+    --nav: 148px;
+  }
+}
+
 /* Header is translucent-dark while the hero is on screen (set by Hero) */
 .site-header {
   transition:
@@ -257,6 +267,67 @@ html[data-hero="on"] .site-header {
   }
   html[data-hero="on"] .site-header.touch-solid {
     background-color: rgb(0 0 0 / 0.9);
+  }
+}
+
+/* Fields that need fixing (components/ui/Feedback.tsx) */
+.field[aria-invalid="true"] {
+  border-color: #d92d2d;
+  box-shadow: 0 0 0 4px #fdeeee;
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+.toast-in,
+.toast-out {
+  transform-origin: top right;
+  animation: toast-in 0.28s cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+.toast-out {
+  animation: toast-in 0.2s ease-in reverse forwards;
+}
+.toast-in.origin-top-left {
+  transform-origin: top left;
+}
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.fade-up {
+  animation: fade-up 0.3s ease-out;
+}
+/* Questions and answers open and fold smoothly where the browser can do it */
+@supports (interpolate-size: allow-keywords) {
+  :root {
+    interpolate-size: allow-keywords;
+  }
+  details::details-content {
+    height: 0;
+    opacity: 0;
+    overflow: clip;
+    transition:
+      height 0.3s ease,
+      opacity 0.3s ease,
+      content-visibility 0.3s allow-discrete;
+  }
+  details[open]::details-content {
+    height: auto;
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast-in,
+  .toast-out,
+  .fade-up {
+    animation: none;
+  }
+  details::details-content {
+    transition: none;
   }
 }
 
@@ -313,6 +384,7 @@ html[data-hero]:not([data-hero="past"]) .header-marquee > div {
 /* The admin panel takes over the whole screen: hide the storefront chrome */
 html[data-admin] .site-header,
 html[data-admin] footer,
+html[data-admin] .admin-bar,
 html[data-admin] .floating-actions {
   display: none !important;
 }
@@ -478,4 +550,17 @@ html[data-editing] .cms-text {
   .mscroll-ray::after {
     animation: none;
   }
+}
+
+/* Policies written in the store's editor */
+.prose-policy { line-height: 1.7; color: var(--muted); }
+.prose-policy :is(h1, h2, h3, h4) { margin: 2rem 0 0.5rem; font-size: 1.25rem; font-weight: 600; color: var(--ink); }
+.prose-policy :is(p, ul, ol, table) { margin-bottom: 1rem; }
+.prose-policy ul { list-style: disc; padding-left: 1.25rem; }
+.prose-policy ol { list-style: decimal; padding-left: 1.25rem; }
+.prose-policy a { color: var(--brand); text-decoration: underline; }
+
+/* Printed receipts: only the order itself */
+@media print {
+  .site-header, footer, main ~ * { display: none !important; }
 }

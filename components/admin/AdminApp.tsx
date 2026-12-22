@@ -8,18 +8,24 @@ import Logo from "@/components/layout/Logo";
 import ResourceManager from "./ResourceManager";
 import ActivityLog from "./ActivityLog";
 import ShopifySync from "./ShopifySync";
+import PopupEditor from "./PopupEditor";
+import ProductReviews from "./ProductReviews";
 import { RESOURCES } from "./schemas";
 import { Assistant, Customers, Dashboard, Orders, Settings, Subscribers, syncCatalogue } from "./AdminSections";
+import { ask, toast } from "@/lib/feedback";
 
 const TABS = [
   { id: "dashboard", label: "Dashboard" },
   { id: "orders", label: "Orders" },
   { id: "products", label: "Products" },
+  { id: "categories", label: "Categories" },
   { id: "shopify", label: "Shopify sync" },
   { id: "offers", label: "Offers" },
   { id: "coupons", label: "Coupons" },
+  { id: "popup", label: "Popup" },
   { id: "posts", label: "Journal" },
-  { id: "testimonials", label: "Reviews" },
+  { id: "reviews", label: "Product reviews" },
+  { id: "testimonials", label: "Testimonials" },
   { id: "videos", label: "Videos" },
   { id: "customers", label: "Customers" },
   { id: "subscribers", label: "Subscribers" },
@@ -30,25 +36,21 @@ const TABS = [
 type Tab = (typeof TABS)[number]["id"];
 
 function SyncButton() {
-  const [msg, setMsg] = useState<string | null>(null);
   return (
-    <>
-      {msg && <span className="self-center text-xs text-muted">{msg}</span>}
       <button
         type="button"
         onClick={async () => {
-          if (!window.confirm("Re-import the bundled catalogue? Products are matched by slug; edits to those products are overwritten.")) return;
+          if (!(await ask({ title: "Import the bundled catalogue again?", text: "Products are matched by their web address. Your edits to those products are overwritten.", yes: "Import", danger: true }))) return;
           try {
-            setMsg(await syncCatalogue());
+            toast.success(await syncCatalogue());
           } catch (e) {
-            setMsg((e as Error).message);
+            toast.error((e as Error).message);
           }
         }}
         className="btn btn-ghost !h-10"
       >
         Sync catalogue
       </button>
-    </>
   );
 }
 
@@ -93,6 +95,8 @@ export default function AdminApp() {
   else if (tab === "assistant") body = <Assistant />;
   else if (tab === "settings") body = <Settings />;
   else if (tab === "shopify") body = <ShopifySync />;
+  else if (tab === "popup") body = <PopupEditor />;
+  else if (tab === "reviews") body = <ProductReviews />;
   else if (tab === "activity") body = <ActivityLog />;
   else body = <ResourceManager key={tab} config={RESOURCES[tab]} extraActions={tab === "products" ? <SyncButton /> : undefined} />;
 
@@ -105,7 +109,7 @@ export default function AdminApp() {
           </Link>
           <span className="rounded-full bg-gold-soft px-2.5 py-0.5 text-[11px] font-medium text-gold">Admin</span>
         </div>
-        <nav className="flex gap-1 overflow-x-auto px-3 pb-3 md:flex-col md:overflow-visible" aria-label="Admin">
+        <nav className="flex gap-1 overflow-x-auto px-3 pb-3 md:max-h-[calc(100svh-9.5rem)] md:flex-col md:overflow-x-visible md:overflow-y-auto" aria-label="Admin">
           {TABS.map((t) => (
             <button
               key={t.id}

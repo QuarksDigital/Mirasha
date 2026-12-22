@@ -40,10 +40,10 @@ async function Article({ params }: { params: PageProps<"/blog/[slug]">["params"]
   const date = new Date(post.publishedAt).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
 
   return (
-    <article className="pt-24">
+    <article className="pt-[var(--nav)]">
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(articleLd(post))} />
       <ReadingProgress />
-      <Reveal as="section" className="container-x grid items-center gap-10 pb-16 pt-12 md:grid-cols-[1.1fr_1fr] md:gap-16 md:pt-20">
+      <Reveal as="section" className="container-x grid items-center gap-10 pb-16 pt-8 md:grid-cols-[1.1fr_1fr] md:gap-16 md:pt-10">
         <div>
           <Link href="/blog" data-reveal className="text-sm text-muted hover:text-ink">
             ‹ The journal

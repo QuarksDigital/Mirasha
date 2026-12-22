@@ -4,6 +4,7 @@ import { T } from "@/components/edit/T";
 
 import { useState } from "react";
 import { postJSON } from "@/lib/client-api";
+import Notice from "@/components/ui/Notice";
 
 export default function Newsletter() {
   const [done, setDone] = useState(false);
@@ -16,7 +17,9 @@ export default function Newsletter() {
         <T as="h2" k="home.newsletter.title" d="Seasonal wisdom, in your inbox." className="headline block text-4xl md:text-5xl" />
         <T as="p" k="home.newsletter.body" d="Ritucharya guides, dosha tips and early access to new formulations. Plus 10% off your first order." className="mt-4 text-lg text-muted" />
         {done ? (
-          <p className="mt-10 text-lg font-medium text-gold"><T k="home.newsletter.thanks" d="Thanks - you're on the list." /></p>
+          <Notice tone="success" className="mx-auto mt-10 max-w-sm">
+            <T k="home.newsletter.thanks" d="Thanks - you're on the list." />
+          </Notice>
         ) : (
           <form
             className="mx-auto mt-10 flex max-w-md flex-col gap-3 sm:flex-row"
@@ -45,9 +48,7 @@ export default function Newsletter() {
           </form>
         )}
         {error && !done && (
-          <p role="alert" className="mt-3 text-sm text-red-700">
-            {error}
-          </p>
+          <Notice className="mx-auto mt-3 max-w-md">{error}</Notice>
         )}
       </div>
     </section>

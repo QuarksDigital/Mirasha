@@ -1,18 +1,23 @@
 "use client";
 
 import { useState } from "react";
-import type { Product } from "@/lib/types";
+import Link from "next/link";
+import type { Product, SiteSettings } from "@/lib/types";
 import { discount, formatPrice } from "@/lib/format";
 import { useCart } from "@/components/providers/CartProvider";
 import QuantityStepper from "./QuantityStepper";
+import ShareButton from "./ShareButton";
+import WishButton from "./WishButton";
 
-export default function AddToCart({ product }: { product: Product }) {
-  const { add } = useCart();
+export default function AddToCart({ product, delivery }: { product: Product; delivery: Pick<SiteSettings, "freeShippingAbove" | "dispatchNote" | "deliveryNote" | "returnNote"> }) {
+  const { add, buyNow } = useCart();
   const [sku, setSku] = useState(product.variants[0].sku);
   const [qty, setQty] = useState(1);
   const v = product.variants.find((x) => x.sku === sku) ?? product.variants[0];
   const off = discount(v.price, v.mrp);
   const inStock = v.stock > 0;
+  const count = Math.min(qty, Math.max(1, v.stock)); // sizes can have different stock
+  const item = { slug: product.slug, sku: v.sku, name: product.name, label: v.label, price: v.price, mrp: v.mrp, image: product.images[0] };
 
   return (
     <div>
@@ -50,25 +55,43 @@ export default function AddToCart({ product }: { product: Product }) {
       <p className="mt-1 text-sm text-muted">Inclusive of all taxes</p>
 
       <div className="mt-6 flex flex-wrap gap-3">
-        <QuantityStepper value={qty} onChange={(n) => setQty(Math.max(1, n))} max={Math.min(20, v.stock)} />
-        <button
-          type="button"
-          disabled={!inStock}
-          onClick={() =>
-            add(
-              { slug: product.slug, sku: v.sku, name: product.name, label: v.label, price: v.price, mrp: v.mrp, image: product.images[0] },
-              qty
-            )
-          }
-          className="btn btn-brand h-11 flex-1"
-        >
+        <QuantityStepper value={qty} onChange={(n) => setQty(Math.max(1, n))} max={Math.max(1, Math.min(20, v.stock))} />
+        <WishButton slug={product.slug} name={product.name} />
+        <ShareButton name={product.name} />
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-3">
+        <button type="button" disabled={!inStock} onClick={() => add(item, count)} className={`btn btn-ghost h-12 ${inStock ? "" : "col-span-2"}`}>
           {inStock ? "Add to cart" : "Out of stock"}
         </button>
+        {inStock && (
+          <button type="button" onClick={() => buyNow(item, count)} className="btn btn-brand h-12">
+            Buy now
+          </button>
+        )}
       </div>
-      <p className="mt-4 text-sm text-muted">
-        {inStock ? (v.stock < 50 ? `Only ${v.stock} left. ` : "In stock. ") : "Restocking soon. "}
-        Ships within 24 hours · Free delivery over ₹499
-      </p>
+      <p className="mt-4 text-sm text-muted">{inStock ? (v.stock <= 10 ? `Only ${v.stock} left.` : "In stock.") : "Restocking soon."}</p>
+      <ul className="mt-5 space-y-2.5 rounded-[22px] bg-bone p-5 text-sm">
+        {[
+          delivery.freeShippingAbove && `Free delivery on orders over ${formatPrice(delivery.freeShippingAbove)}`,
+          [delivery.dispatchNote, delivery.deliveryNote].filter(Boolean).join(". "),
+          delivery.returnNote,
+          "UPI, cards, netbanking and cash on delivery",
+        ]
+          .filter(Boolean)
+          .map((x) => (
+            <li key={String(x)} className="flex gap-2.5">
+              <span className="text-brand" aria-hidden>
+                ✓
+              </span>
+              {x}
+            </li>
+          ))}
+        <li>
+          <Link href="/policies/returns" className="text-brand hover:underline">
+            Shipping and return details ›
+          </Link>
+        </li>
+      </ul>
     </div>
   );
 }

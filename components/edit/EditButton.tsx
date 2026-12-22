@@ -5,6 +5,7 @@ import { useEdit } from "./EditProvider";
 import { Pencil } from "./AdminBar";
 import type { EditTarget } from "./ItemEditor";
 import { uploadFile } from "@/lib/upload";
+import { toast } from "@/lib/feedback";
 
 /** Small pencil button (edit mode only) that opens the form for one item. */
 export function EditButton({ target, label = "Edit", className = "absolute right-3 top-3" }: { target: EditTarget; label?: string; className?: string }) {
@@ -80,7 +81,7 @@ export function ImageSlotButton({ k, label = "Change image", className = "absolu
           try {
             change(k, await uploadFile(file));
           } catch (err) {
-            window.alert((err as Error).message);
+            toast.error((err as Error).message);
           } finally {
             setBusy(false);
           }

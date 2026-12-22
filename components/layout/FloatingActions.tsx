@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { Pop, Presence } from "@/components/ui/Motion";
 
 type Msg = { role: "user" | "assistant"; content: string; sources?: { title: string; url: string }[]; error?: boolean };
 
@@ -148,6 +149,7 @@ export default function FloatingActions({ whatsappNumber, whatsappMessage }: { w
         )}
         <button
           type="button"
+          data-origin="assistant"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
           aria-label={open ? "Close the Mirasha assistant" : "Ask the Mirasha assistant"}
@@ -166,12 +168,13 @@ export default function FloatingActions({ whatsappNumber, whatsappMessage }: { w
       </div>
 
       {/* chat panel */}
-      <section
+      <Presence>
+        {open && (
+      <Pop
+        from="[data-origin=assistant]"
         role="dialog"
         aria-label="Mirasha assistant"
-        className={`fixed inset-0 z-[75] flex flex-col bg-paper transition-all duration-300 md:inset-auto md:bottom-28 md:right-7 md:h-[600px] md:max-h-[calc(100svh-9rem)] md:w-[400px] md:rounded-[28px] md:border md:border-line/70 md:shadow-[0_24px_60px_rgba(0,0,0,0.18)] ${
-          open ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-4 opacity-0"
-        }`}
+        className="fixed inset-0 z-[75] flex flex-col bg-paper md:inset-auto md:bottom-28 md:right-7 md:h-[600px] md:max-h-[calc(100svh-9rem)] md:w-[400px] md:rounded-[28px] md:border md:border-line/70 md:shadow-[0_24px_60px_rgba(0,0,0,0.18)]"
       >
         <header className="flex items-center justify-between gap-3 border-b border-line/70 bg-brand px-5 py-4 text-white md:rounded-t-[28px]">
           <div>
@@ -200,7 +203,7 @@ export default function FloatingActions({ whatsappNumber, whatsappMessage }: { w
           )}
           {messages.map((m, i) => (
             <div key={i} className={m.role === "user" ? "flex justify-end" : ""}>
-              <div className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 ${m.role === "user" ? "bg-brand text-white" : m.error ? "bg-red-50 text-red-800" : "bg-bone"}`}>
+              <div className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 ${m.role === "user" ? "bg-brand text-white" : m.error ? "border border-[#f5c2c2] bg-[#fdeeee] text-[#a01212]" : "bg-bone"}`}>
                 {m.role === "assistant" ? (
                   m.content ? (
                     <Rich text={m.content} />
@@ -250,7 +253,9 @@ export default function FloatingActions({ whatsappNumber, whatsappMessage }: { w
           </button>
         </form>
         <p className="pb-3 text-center text-[11px] text-muted">AI answers can be imperfect - not medical advice.</p>
-      </section>
+      </Pop>
+        )}
+      </Presence>
     </div>
   );
 }

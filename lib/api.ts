@@ -1,5 +1,5 @@
 import { cacheLife, cacheTag } from "next/cache";
-import type { Category, Offer, Post, Product, SiteSettings, Testimonial, Video } from "./types";
+import type { Category, Offer, Post, Product, Review, SiteSettings, Testimonial, Video } from "./types";
 import { API_URL } from "./config";
 import catalogue from "./catalogue.json";
 import content from "./content.json";
@@ -32,11 +32,12 @@ const fallbackContent = content as unknown as {
   posts: Post[];
 };
 
-function fallbackProducts({ category, bestseller, featured, combos, limit }: Record<string, string>) {
+function fallbackProducts({ category, bestseller, featured, combos, home, limit }: Record<string, string>) {
   let items = fallback.products.filter(
     (p) =>
       (!category || p.category === category) &&
       (!bestseller || p.isBestseller) &&
+      (!home || p.isBestseller) &&
       (!featured || p.isFeatured) &&
       (combos === undefined || String(Boolean(p.isCombo)) === combos)
   );
@@ -84,6 +85,26 @@ export async function getCategories(): Promise<Category[]> {
   const res = await get<{ categories: Category[] }>("/categories");
   if (res.ok) return res.data.categories;
   return fallback.categories.map((c) => ({ ...c, count: fallback.products.filter((p) => p.category === c.slug).length }));
+}
+
+/** Approved customer reviews of one product, newest first. */
+export async function getReviews(slug: string): Promise<Review[]> {
+  "use cache";
+  cacheTag(CMS_TAG);
+  cacheLife("minutes");
+  const res = await get<{ reviews: Review[] }>(`/products/${encodeURIComponent(slug)}/reviews`);
+  return res.ok ? res.data.reviews : [];
+}
+
+export type PolicyKey = "privacy" | "refund" | "shipping" | "terms";
+
+/** Policies written in the store's admin; a missing one uses the website's own text. */
+export async function getPolicies(): Promise<Partial<Record<PolicyKey, { title: string; body: string } | null>>> {
+  "use cache";
+  cacheTag(CMS_TAG);
+  cacheLife("hours");
+  const res = await get<{ policies: Partial<Record<PolicyKey, { title: string; body: string } | null>> }>("/policies");
+  return res.ok ? res.data.policies : {};
 }
 
 export async function getSettings(): Promise<SiteSettings> {

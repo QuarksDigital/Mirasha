@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { postJSON } from "@/lib/client-api";
 import type { CartItem, Quote } from "@/lib/types";
 
-type State = { key: string; quote: Quote | null; error: string | null; couponError: string | null };
+type State = { key: string; quote: Quote | null; error: string | null; couponError: string | null; couponUnknown?: boolean };
 
 /**
  * Server-side price check for the cart - totals shown to the user always come from the API.
@@ -29,7 +29,7 @@ export function useQuote(items: CartItem[], couponCode = "") {
         }
         try {
           const quote = await postJSON<Quote>("/cart/quote", { items: lines });
-          if (!cancelled) setResult({ key, quote, error: null, couponError: (e as Error).message });
+          if (!cancelled) setResult({ key, quote, error: null, couponError: (e as Error).message, couponUnknown: (e as { code?: string }).code === "unknown_coupon" });
         } catch (e2) {
           if (!cancelled) setResult({ key, quote: null, error: (e2 as Error).message, couponError: null });
         }
@@ -43,5 +43,5 @@ export function useQuote(items: CartItem[], couponCode = "") {
 
   // Ignore a stale response while the next one is in flight
   const fresh = result.key === key;
-  return { quote: fresh ? result.quote : null, error: fresh ? result.error : null, couponError: fresh ? result.couponError : null };
+  return { quote: fresh ? result.quote : null, error: fresh ? result.error : null, couponError: fresh ? result.couponError : null, couponUnknown: fresh && Boolean(result.couponUnknown) };
 }

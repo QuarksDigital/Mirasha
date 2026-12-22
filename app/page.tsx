@@ -1,3 +1,4 @@
+import Loader from "@/components/layout/Loader";
 import Hero from "@/components/hero/Hero";
 import TrustBar from "@/components/home/TrustBar";
 import Bestsellers from "@/components/home/Bestsellers";
@@ -11,7 +12,8 @@ import TrustedTrails from "@/components/home/TrustedTrails";
 import JournalTeaser from "@/components/home/JournalTeaser";
 import Newsletter from "@/components/home/Newsletter";
 import type { Metadata } from "next";
-import { getCategories, getProducts } from "@/lib/api";
+import OfferPopup from "@/components/home/OfferPopup";
+import { getCategories, getProducts, getSettings } from "@/lib/api";
 import { jsonLd, organizationLd, pageMeta } from "@/lib/seo";
 
 export const metadata: Metadata = {
@@ -25,16 +27,19 @@ export const metadata: Metadata = {
 };
 
 export default async function Home() {
-  const [bestsellers, categories, all] = await Promise.all([
-    getProducts({ bestseller: "true", limit: "4" }),
+  const [bestsellers, categories, all, settings] = await Promise.all([
+    getProducts({ home: "true", limit: "8" }),
     getCategories(),
     getProducts(),
+    getSettings(),
   ]);
   const spotlight = all.find((p) => p.slug === "shilajit-resin") ?? all[0];
 
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(organizationLd())} />
+      {settings.popup && <OfferPopup popup={settings.popup} />}
+      <Loader />
       <Hero />
       <TrustBar />
       <Bestsellers products={bestsellers} />

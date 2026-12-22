@@ -16,8 +16,8 @@ export default async function OffersPage() {
   const maxSaving = combos.reduce((m, p) => Math.max(m, p.variants[0].mrp - p.variants[0].price), 0);
 
   return (
-    <div className="pt-24">
-      <header className="container-x pb-12 pt-14 md:pt-20">
+    <div className="pt-[var(--nav)]">
+      <header className="container-x pb-12 pt-8 md:pt-10">
         <p className="eyebrow">Offers</p>
         <h1 className="headline mt-3 text-5xl md:text-7xl">Offers & combos.</h1>
         <p className="mt-4 max-w-xl text-lg text-muted md:text-xl">

@@ -3,16 +3,38 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { getJSON, postJSON, putJSON } from "@/lib/client-api";
 
+export interface Address {
+  id?: string;
+  label?: string;
+  name?: string;
+  phone?: string;
+  line1: string;
+  line2?: string;
+  city: string;
+  state: string;
+  pincode: string;
+  isDefault?: boolean;
+}
+
 export interface AccountUser {
   _id: string;
   name: string;
   email: string;
   phone?: string;
-  addresses?: { line1: string; line2?: string; city: string; state: string; pincode: string }[];
+  phoneVerified?: boolean;
+  altPhone?: string;
+  /** YYYY-MM-DD */
+  birthday?: string;
+  gender?: "" | "female" | "male" | "other";
+  offers?: { email: boolean; whatsapp: boolean };
+  lastLoginAt?: string;
+  addresses?: Address[];
+  /** slugs of saved products */
+  wishlist?: string[];
   createdAt?: string;
 }
 
-interface Session {
+export interface Session {
   user: AccountUser | null;
   isAdmin: boolean;
   /** secret admin URL segment - only present for allow-listed admin emails */
@@ -22,9 +44,13 @@ interface Session {
 interface AuthContextValue extends Session {
   loading: boolean;
   login: (email: string, password: string) => Promise<Session>;
-  register: (data: { name: string; email: string; phone?: string; password: string }) => Promise<Session>;
+  register: (data: { name: string; email: string; phone?: string; password: string; ticket?: string }) => Promise<Session>;
+  /** takes over a session the server just answered with (sign-in by code, password reset) */
+  accept: (s: Session) => Session;
   logout: () => Promise<void>;
   update: (data: Record<string, unknown>) => Promise<Session>;
+  /** adds a delivery address to the account and gives back its id */
+  saveAddress: (address: Address) => Promise<string>;
   refresh: () => Promise<void>;
 }
 
@@ -60,9 +86,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       ...session,
       loading,
       refresh,
+      accept: apply,
       login: async (email, password) => apply(await postJSON<Session>("/auth/login", { email, password })),
       register: async (data) => apply(await postJSON<Session>("/auth/register", data)),
       update: async (data) => apply(await putJSON<Session>("/auth/me", data)),
+      saveAddress: async (address) => {
+        const { addressId, ...s } = await postJSON<Session & { addressId: string }>("/auth/addresses", { address });
+        apply(s);
+        return addressId;
+      },
       logout: async () => {
         await postJSON("/auth/logout", {});
         setSession(SIGNED_OUT);

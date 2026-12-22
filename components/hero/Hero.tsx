@@ -44,17 +44,28 @@ export default function Hero() {
   const [active, setActive] = useState(true);
   const lenis = useLenis();
   const lenisRef = useRef(lenis);
-  const autoDir = useRef<-1 | 0 | 1>(0); // direction of the running auto-play, 0 = idle
+  const autoDir = useRef<-1 | 0 | 1>(0); // direction of the last auto-play; read it through playing()
+  const wheelUpAt = useRef(0); // when the visitor last scrolled up with a wheel or trackpad
 
   useEffect(() => {
     lenisRef.current = lenis;
   }, [lenis]);
 
+  /**
+   * Direction of the auto-play that is really running. Opening the cart, a touch, dragging the
+   * scroll bar or a middle click end it without calling onComplete, so ask Lenis instead of
+   * trusting the note alone: a stale one blocked all scrolling until the page was reloaded.
+   */
+  const playing = useCallback(() => {
+    if (lenisRef.current?.isScrolling !== "smooth") autoDir.current = 0;
+    return autoDir.current;
+  }, []);
+
   /** Play the sequence to its end (1) or rewind it to the start (-1), from wherever it is. */
   const autoPlay = useCallback((dir: 1 | -1) => {
     const st = triggerRef.current;
     const l = lenisRef.current;
-    if (!st || autoDir.current === dir) return;
+    if (!st || playing() === dir) return;
     const target = dir > 0 ? st.end : st.start;
     if (!l) return window.scrollTo({ top: target, behavior: "smooth" });
     const remaining = Math.abs(target - l.scroll) / (st.end - st.start);
@@ -66,7 +77,7 @@ export default function Hero() {
       force: true,
       onComplete: () => (autoDir.current = 0),
     });
-  }, []);
+  }, [playing]);
 
   useLayoutEffect(() => {
     document.documentElement.dataset.hero = "on";
@@ -93,8 +104,11 @@ export default function Hero() {
           snap: window.matchMedia("(pointer: coarse)").matches
             ? { snapTo: [0, 1], directional: true, duration: { min: 1, max: 4 }, delay: 0.05, ease: "sine.inOut" }
             : undefined,
-          // Scrolling back up out of the page into the hero rewinds it fully.
-          onEnterBack: () => autoPlay(-1),
+          // Scrolling back up out of the page into the hero rewinds it fully. Only for a wheel:
+          // a finger, the scroll bar, the keyboard or a layout change must not start it.
+          onEnterBack: () => {
+            if (performance.now() - wheelUpAt.current < 1500) autoPlay(-1);
+          },
           onLeave: () => (document.documentElement.dataset.hero = "past"),
           onUpdate: (self) => {
             progress.current = self.progress;
@@ -134,16 +148,29 @@ export default function Hero() {
         const st = triggerRef.current;
         const l = lenisRef.current;
         if (!st || !l || event.type.startsWith("touch")) return true;
+        // a drawer or popup is open, or the wheel is over something that scrolls by itself
+        if (l.isStopped || (event.target as Element | null)?.closest?.("[data-lenis-prevent]")) return true;
+        if (deltaY < 0) wheelUpAt.current = performance.now();
         const y = l.scroll;
         let dir: 1 | -1 | 0 = 0;
         if (deltaY > 0 && y < st.end - 1) dir = 1;
         else if (deltaY < 0 && y > st.start + 1 && y <= st.end + 1) dir = -1;
-        if (dir === 0 && autoDir.current === 0) return true; // normal scrolling
+        // Below the hero the visitor is always in charge. Inside it, leftover wheel momentum is
+        // ignored only while the sequence is really playing.
+        if (dir === 0 && (y > st.end + 1 || playing() === 0)) {
+          autoDir.current = 0;
+          return true;
+        }
         if (event.cancelable) event.preventDefault();
         if (dir !== 0) autoPlay(dir);
         return false;
       });
-      return () => setScrollGuard(null);
+      return () => {
+        setScrollGuard(null);
+        const l = lenisRef.current;
+        if (l && playing() !== 0) l.scrollTo(l.scroll, { immediate: true, force: true }); // don't carry on scrolling the next page
+        autoDir.current = 0;
+      };
     },
     { scope: root }
   );
@@ -205,7 +232,7 @@ export default function Hero() {
       {/* Layer 2 - hero copy */}
       {/* Landscape (`side` variant): text left, bottle right (offset in PillScene). Portrait: text on top, bottle below. */}
       <div data-hero-copy className="pointer-events-none absolute inset-0 text-[#f5f5f7]">
-        <div className="container-x flex h-full flex-col items-center pt-24 text-center side:items-start side:justify-center side:pt-0 side:text-left">
+        <div className="container-x flex h-full flex-col items-center pt-32 text-center side:items-start side:justify-center side:pt-0 side:text-left">
           <h1 className="text-[#c9a45c]">
             <Logo fluid className="w-[clamp(200px,30vw,420px)]" />
           </h1>

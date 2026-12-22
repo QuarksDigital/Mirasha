@@ -7,11 +7,10 @@ import { useLenis } from "lenis/react";
 import { useCart } from "@/components/providers/CartProvider";
 import { formatPrice } from "@/lib/format";
 import QuantityStepper from "@/components/product/QuantityStepper";
+import { Fade, Pop, Presence } from "@/components/ui/Motion";
 import { isUploaded } from "@/lib/upload";
 
-const FREE_SHIPPING_ABOVE = 499;
-
-export default function CartDrawer() {
+export default function CartDrawer({ freeAbove = 499 }: { freeAbove?: number }) {
   const { items, isOpen, close, subtotal, setQuantity, remove } = useCart();
   const lenis = useLenis();
 
@@ -23,22 +22,14 @@ export default function CartDrawer() {
     return () => window.removeEventListener("keydown", onKey);
   }, [isOpen, lenis, close]);
 
-  const remaining = Math.max(0, FREE_SHIPPING_ABOVE - subtotal);
+  const remaining = Math.max(0, freeAbove - subtotal);
 
   return (
     // z-[72]: above the floating WhatsApp and assistant buttons (z-70), so they never cover the subtotal
-    <div className={`fixed inset-0 z-[72] ${isOpen ? "" : "pointer-events-none"}`} aria-hidden={!isOpen}>
-      <div
-        onClick={close}
-        className={`absolute inset-0 bg-black/30 backdrop-blur-sm transition-opacity duration-300 ${isOpen ? "opacity-100" : "opacity-0"}`}
-      />
-      <aside
-        role="dialog"
-        aria-label="Cart"
-        className={`absolute right-0 top-0 flex h-full w-full max-w-[420px] flex-col bg-paper shadow-2xl transition-transform duration-500 ease-[cubic-bezier(.2,.8,.2,1)] ${
-          isOpen ? "translate-x-0" : "translate-x-full"
-        }`}
-      >
+    <Presence>
+      {isOpen && (
+        <Fade onClick={(e) => e.target === e.currentTarget && close()} className="fixed inset-0 z-[72] bg-black/30">
+          <Pop from="[data-origin=cart]" role="dialog" aria-label="Cart" className="absolute right-0 top-0 flex h-full w-full max-w-[420px] flex-col bg-paper shadow-2xl">
         <div className="flex items-center justify-between px-6 pb-4 pt-6">
           <p className="text-2xl font-semibold tracking-tight">Your cart</p>
           <button type="button" onClick={close} aria-label="Close" className="flex h-9 w-9 items-center justify-center rounded-full bg-bone text-muted hover:text-ink">
@@ -52,7 +43,7 @@ export default function CartDrawer() {
               {remaining > 0 ? `Add ${formatPrice(remaining)} more for free delivery.` : "You've got free delivery."}
             </p>
             <div className="mt-2 h-1 overflow-hidden rounded-full bg-bone">
-              <div className="h-full rounded-full bg-gold transition-all" style={{ width: `${Math.min(100, (subtotal / FREE_SHIPPING_ABOVE) * 100)}%` }} />
+              <div className="h-full rounded-full bg-gold transition-all" style={{ width: `${Math.min(100, (subtotal / Math.max(1, freeAbove)) * 100)}%` }} />
             </div>
           </div>
         )}
@@ -107,7 +98,9 @@ export default function CartDrawer() {
             </Link>
           </div>
         )}
-      </aside>
-    </div>
+          </Pop>
+        </Fade>
+      )}
+    </Presence>
   );
 }

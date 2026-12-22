@@ -740,13 +740,24 @@ export default function PillScene({ progress, onPillClick, active, onReady }: Sc
   const [compiled, setCompiled] = useState(false);
   const [framesDrawn, setFramesDrawn] = useState(false);
   const markCompiled = useMemo(() => () => setCompiled(true), []);
-  const markFramesDrawn = useMemo(() => () => setFramesDrawn(true), []);
+  const [visible, setVisible] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const markFramesDrawn = useMemo(
+    () => () => {
+      setVisible(true);
+      onReady();
+      if (!LOW_POWER) timer.current = setTimeout(() => setFramesDrawn(true), 700);
+    },
+    [onReady]
+  );
+  useEffect(() => () => clearTimeout(timer.current), []);
 
-  // Startup, all behind the loading screen: compile shaders → draw the first frames → mount and
-  // warm the depth-of-field pass → tell the loader we're ready (onReady). Phones skip the
-  // depth of field: its warm-up costs seconds on a mobile CPU for a subtle effect on a small screen.
+  // Startup: compile shaders → draw the first frames → tell the loader we're ready (onReady).
+  // The depth-of-field pass is only needed later in the sequence, so nobody waits for it: it warms
+  // up just after the page is revealed. Phones skip it, it costs them seconds for a subtle effect.
   return (
     <Canvas
+      style={{ opacity: visible ? 1 : 0, transition: "opacity 0.5s ease" }}
       frameloop={active && compiled ? "always" : "never"}
       dpr={LOW_POWER ? [1, 1.5] : [1, 1.75]}
       shadows
@@ -775,10 +786,10 @@ export default function PillScene({ progress, onPillClick, active, onReady }: Sc
       <StudioEnvironment />
       {framesDrawn && !LOW_POWER && (
         <Suspense fallback={null}>
-          <PelletFocus progress={progress} onWarm={onReady} />
+          <PelletFocus progress={progress} />
         </Suspense>
       )}
-      <FirstFrames onReady={LOW_POWER ? onReady : markFramesDrawn} />
+      <FirstFrames onReady={markFramesDrawn} />
       <Precompile onDone={markCompiled} />
     </Canvas>
   );

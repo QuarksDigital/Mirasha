@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "@/lib/feedback";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -7,6 +8,7 @@ import { putJSON } from "@/lib/client-api";
 import { refreshSiteContent } from "@/app/actions";
 import AdminBar from "./AdminBar";
 import ItemEditor, { type EditTarget } from "./ItemEditor";
+import { Presence } from "@/components/ui/Motion";
 
 /*
  * Inline site editing for admins.
@@ -115,8 +117,10 @@ export function EditProvider({ initialContent, children }: { initialContent: Con
           setPending({});
           setVersion((n) => n + 1);
           await refresh();
+          toast.success("Changes saved.");
         } catch (e) {
           setError((e as Error).message);
+          toast.error((e as Error).message);
         } finally {
           setSaving(false);
         }
@@ -135,7 +139,7 @@ export function EditProvider({ initialContent, children }: { initialContent: Con
     <EditContext.Provider value={value}>
       {children}
       {isAdmin && <AdminBar />}
-      {isAdmin && target && <ItemEditor target={target} onClose={() => setTarget(null)} onSaved={refresh} />}
+      <Presence>{isAdmin && target && <ItemEditor target={target} onClose={() => setTarget(null)} onSaved={refresh} />}</Presence>
     </EditContext.Provider>
   );
 }

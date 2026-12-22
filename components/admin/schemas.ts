@@ -1,12 +1,14 @@
 // Field definitions that drive the generic admin editors.
 
-export type FieldType = "text" | "textarea" | "number" | "boolean" | "list" | "json" | "select";
+export type FieldType = "text" | "textarea" | "number" | "boolean" | "list" | "json" | "select" | "choices";
 
 export interface Field {
   name: string;
   label: string;
   type: FieldType;
   options?: string[];
+  /** options loaded from the database instead */
+  source?: "categories";
   help?: string;
   required?: boolean;
 }
@@ -19,8 +21,6 @@ export interface ResourceConfig {
   fields: Field[];
   defaults: Record<string, unknown>;
 }
-
-export const CATEGORIES = ["energy-vitality", "daily-nutrition", "skin-hair", "digestion-metabolism", "sleep-relaxation", "immunity", "combos"];
 
 export const RESOURCES: Record<string, ResourceConfig> = {
   products: {
@@ -38,13 +38,18 @@ export const RESOURCES: Record<string, ResourceConfig> = {
       { name: "name", label: "Name", type: "text", required: true },
       { name: "slug", label: "URL slug", type: "text", required: true, help: "lowercase-with-dashes, used in /products/<slug>" },
       { name: "tagline", label: "Tagline", type: "text" },
-      { name: "category", label: "Category", type: "select", options: CATEGORIES, required: true },
+      { name: "category", label: "Category", type: "select", source: "categories", required: true },
+      { name: "collections", label: "Also show in", type: "choices", source: "categories", help: "Other categories this product belongs to" },
+      { name: "onHome", label: "Show on the home page", type: "boolean", help: "The order is set in Shopify, in the Home screen collection" },
+      { name: "sanskritName", label: "Sanskrit name", type: "text" },
+      { name: "brand", label: "Brand", type: "text" },
       { name: "form", label: "Form", type: "text", help: "e.g. Capsules, Gummies, Resin" },
       { name: "description", label: "Description", type: "textarea" },
       { name: "images", label: "Images", type: "list", help: "One path or URL per line - 1000×1200 px" },
       { name: "variants", label: "Variants (sizes, prices, stock)", type: "json", required: true, help: '[{"sku":"MIR-X-30","label":"30 g","price":999,"mrp":1299,"stock":50}]' },
       { name: "benefits", label: "Benefits", type: "list" },
       { name: "keyIngredients", label: "Key ingredients", type: "json", help: '[{"name":"","latin":"","amount":"","role":""}]' },
+      { name: "doshas", label: "Balances", type: "choices", options: ["Vata", "Pitta", "Kapha"] },
       { name: "dosage", label: "Dosage", type: "text" },
       { name: "howToUse", label: "How to use", type: "textarea" },
       { name: "precautions", label: "Precautions", type: "list" },
@@ -52,6 +57,8 @@ export const RESOURCES: Record<string, ResourceConfig> = {
       { name: "tags", label: "Search tags", type: "list" },
       { name: "shelfLife", label: "Shelf life", type: "text" },
       { name: "storage", label: "Storage", type: "text" },
+      { name: "manufacturer", label: "Manufacturer (name and address)", type: "textarea" },
+      { name: "countryOfOrigin", label: "Country of origin", type: "text" },
       { name: "ayushLicense", label: "Licence number", type: "text" },
       { name: "faq", label: "FAQ", type: "json", help: '[{"q":"","a":""}]' },
       { name: "isCombo", label: "Combo product", type: "boolean" },
@@ -63,6 +70,24 @@ export const RESOURCES: Record<string, ResourceConfig> = {
       { name: "reviewCount", label: "Review count", type: "number" },
     ],
     defaults: { brand: "Mirasha", currency: "INR", gstRate: 18, isActive: true, variants: [{ sku: "", label: "", price: 0, mrp: 0, stock: 0 }], images: [], benefits: [], keyIngredients: [], precautions: [], certifications: [], tags: [], faq: [], doshas: [], rating: 0, reviewCount: 0 },
+  },
+  categories: {
+    key: "categories",
+    title: "Categories",
+    singular: "category",
+    columns: [
+      { name: "name", label: "Name" },
+      { name: "slug", label: "Address" },
+      { name: "order", label: "Order" },
+      { name: "removed", label: "Deleted in Shopify", format: "bool" },
+    ],
+    fields: [
+      { name: "name", label: "Name", type: "text", required: true },
+      { name: "slug", label: "URL slug", type: "text", required: true, help: "lowercase-with-dashes. Can't be changed later" },
+      { name: "description", label: "Description", type: "textarea" },
+      { name: "order", label: "Sort order", type: "number" },
+    ],
+    defaults: { order: 50 },
   },
   offers: {
     key: "offers",
@@ -103,6 +128,7 @@ export const RESOURCES: Record<string, ResourceConfig> = {
       { name: "minOrder", label: "Minimum order (₹)", type: "number" },
       { name: "minItems", label: "Minimum items", type: "number", help: "Shopify allows a minimum order or minimum items, not both" },
       { name: "firstOrderOnly", label: "First order only", type: "boolean" },
+      { name: "hidden", label: "Secret coupon", type: "boolean", help: "Works when typed in, but isn't listed at checkout" },
       { name: "active", label: "Live", type: "boolean" },
     ],
     defaults: { type: "percent", value: 10, minOrder: 0, minItems: 0, firstOrderOnly: false, active: true },

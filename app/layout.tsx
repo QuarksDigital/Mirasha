@@ -6,9 +6,9 @@ import { AuthProvider } from "@/components/providers/AuthProvider";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import CartDrawer from "@/components/layout/CartDrawer";
-import Loader from "@/components/layout/Loader";
 import ScrollBar from "@/components/layout/ScrollBar";
 import FloatingActions from "@/components/layout/FloatingActions";
+import Feedback from "@/components/ui/Feedback";
 import OfferMarquee from "@/components/ui/OfferMarquee";
 import { SITE_URL } from "@/lib/config";
 import { getPageContent, getSettings } from "@/lib/api";
@@ -49,13 +49,13 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <EditProvider initialContent={pageContent}>
           <CartProvider>
             <SmoothScroll>
-              <Header shopifyUrl={settings.shopifyUrl} marquee={<OfferMarquee />} />
+              <Header marquee={<OfferMarquee />} />
               <main>{children}</main>
               <Footer />
-              <CartDrawer />
+              <CartDrawer freeAbove={settings.freeShippingAbove} />
               <FloatingActions whatsappNumber={settings.whatsappNumber} whatsappMessage={settings.whatsappMessage} />
+              <Feedback />
               <ScrollBar />
-              <Loader />
             </SmoothScroll>
           </CartProvider>
           </EditProvider>

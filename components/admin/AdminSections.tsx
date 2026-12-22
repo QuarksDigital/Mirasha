@@ -3,9 +3,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { deleteJSON, getJSON, patchJSON, postJSON, putJSON } from "@/lib/client-api";
 import { formatPrice } from "@/lib/format";
-import { STATUS_LABEL } from "@/components/account/AccountView";
+import { REQUEST_LABEL, REQUEST_STATUS, STATUS_LABEL } from "@/lib/orders";
 import ResourceManager from "./ResourceManager";
 import { RESOURCES } from "./schemas";
+import Notice from "@/components/ui/Notice";
+import { ask, toast } from "@/lib/feedback";
+import { Expand } from "@/components/ui/Motion";
 
 /** Small fetch hook: data, error, reload. */
 function useLoad<T>(path: string) {
@@ -60,6 +63,9 @@ interface Order {
   trackingNumber?: string;
   adminNote?: string;
   source?: "shopify";
+  shopifyNumber?: string;
+  shipments?: { company: string; number: string; url: string | null; status: string | null }[];
+  requests?: { id: string; type: string; reason: string; message: string; status: string; reply?: string; at: string }[];
   paymentGateway?: string;
   shopifyAdminUrl?: string | null;
   timeline?: { status: string; at: string; by?: string }[];
@@ -72,6 +78,8 @@ interface Stats {
   revenue: number;
   orders: number;
   pendingOrders: number;
+  openRequests?: number;
+  waitingReviews?: number;
   customers: number;
   averageOrder: number;
   lowStock: { slug: string; name: string; label: string; stock: number }[];
@@ -82,7 +90,7 @@ interface Stats {
 
 export function Dashboard() {
   const { data: s, error } = useLoad<Stats>("/admin/stats");
-  if (error) return <p className="text-red-700">{error}</p>;
+  if (error) return <Notice>{error}</Notice>;
   if (!s) return <p className="text-muted">Loading…</p>;
   const max = Math.max(1, ...s.daily.map((d) => d.revenue));
   return (
@@ -99,6 +107,11 @@ export function Dashboard() {
         <Card label="Customers" value={String(s.customers)} />
         <Card label="Average order" value={formatPrice(s.averageOrder)} />
       </div>
+      {Boolean(s.openRequests || s.waitingReviews) && (
+        <p className="rounded-xl bg-gold-soft p-3 text-sm">
+          {[s.openRequests && `${s.openRequests} customer request${s.openRequests === 1 ? "" : "s"} to answer under Orders`, s.waitingReviews && `${s.waitingReviews} review${s.waitingReviews === 1 ? "" : "s"} to check under Product reviews`].filter(Boolean).join(" · ")}
+        </p>
+      )}
       <Panel title="Revenue - last 14 days">
         <div className="flex h-44 items-end gap-1.5">
           {s.daily.map((d) => (
@@ -211,23 +224,26 @@ export function Orders() {
           Export CSV
         </button>
       </div>
-      {error && <p className="mt-4 text-red-700">{error}</p>}
+      {error && <Notice className="mt-4">{error}</Notice>}
       <div className="mt-5 space-y-3">
         {data?.orders.length === 0 && <p className="text-muted">No orders match.</p>}
         {data?.orders.map((o) => (
           <div key={o._id} className="rounded-2xl border border-line/70 bg-white">
             <button type="button" onClick={() => setOpen(open === o._id ? null : o._id)} className="flex w-full flex-wrap items-center justify-between gap-3 px-5 py-4 text-left">
-              <span className="font-medium">{o.orderNumber}</span>
+              <span className="font-medium">
+                {o.orderNumber} {o.shopifyNumber && <span className="text-xs font-normal text-muted">Shopify {o.shopifyNumber}</span>}
+              </span>
               <span className="text-sm text-muted">
                 {o.customer?.name} · {new Date(o.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
               </span>
               <span className="text-sm font-semibold">{formatPrice(o.total)}</span>
               <span className="flex items-center gap-2">
+                {o.requests?.some((r) => r.status === "open") && <span className="rounded-full bg-gold-soft px-3 py-1 text-xs">Request</span>}
                 {o.source === "shopify" && <span className="rounded-full bg-brand-soft px-3 py-1 text-xs text-brand">Shopify</span>}
                 <span className="rounded-full bg-bone px-3 py-1 text-xs">{STATUS_LABEL[o.status] ?? o.status}</span>
               </span>
             </button>
-            {open === o._id && (
+            <Expand show={open === o._id}>
               <div className="grid gap-5 border-t border-line/70 px-5 py-5 text-sm md:grid-cols-3">
                 <div>
                   <p className="mb-2 font-semibold">Items</p>
@@ -270,6 +286,16 @@ export function Orders() {
                       )}
                     </div>
                   )}
+                  {o.source === "shopify" && o.status === "shipped" && (
+                    <button type="button" disabled={busy === o._id} onClick={() => patch(o._id, { status: "delivered" })} className="btn btn-ghost !h-10 w-full">
+                      Mark as delivered
+                    </button>
+                  )}
+                  {o.shipments?.map((p, i) => (
+                    <p key={i} className="text-xs text-muted">
+                      Parcel: {[p.company, p.number, p.status].filter(Boolean).join(" · ") || "no tracking yet"}
+                    </p>
+                  ))}
                   <label className="block">
                     <span className="text-xs text-muted">Status</span>
                     <select value={o.status} disabled={busy === o._id || o.source === "shopify"} onChange={(e) => patch(o._id, { status: e.target.value })} className="field mt-1 !h-10">
@@ -281,7 +307,7 @@ export function Orders() {
                     </select>
                   </label>
                   <label className="block">
-                    <span className="text-xs text-muted">Tracking number</span>
+                    <span className="text-xs text-muted">Tracking number{o.source === "shopify" ? " (only if it isn't in Shopify)" : ""}</span>
                     <input defaultValue={o.trackingNumber} onBlur={(e) => e.target.value !== (o.trackingNumber ?? "") && patch(o._id, { trackingNumber: e.target.value })} className="field mt-1 !h-10" />
                   </label>
                   <label className="block">
@@ -299,11 +325,40 @@ export function Orders() {
                     </ul>
                   )}
                 </div>
+                {o.requests?.map((r) => (
+                  <RequestAnswer key={r.id} request={r} busy={busy === o._id} onAnswer={(status, reply) => patch(o._id, { request: { id: r.id, status, reply } })} />
+                ))}
               </div>
-            )}
+            </Expand>
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** A customer's cancel / return / help request, with the answer they'll see in their account. */
+function RequestAnswer({ request: r, busy, onAnswer }: { request: NonNullable<Order["requests"]>[number]; busy: boolean; onAnswer: (status: string, reply: string) => void }) {
+  const [reply, setReply] = useState(r.reply ?? "");
+  return (
+    <div className="rounded-xl bg-gold-soft p-4 md:col-span-3">
+      <p className="font-semibold">
+        {REQUEST_LABEL[r.type] ?? r.type} request <span className="font-normal text-muted">· {REQUEST_STATUS[r.status] ?? r.status}</span>
+      </p>
+      <p className="mt-1">{[r.reason, r.message].filter(Boolean).join(" - ") || "No details given."}</p>
+      <input value={reply} onChange={(e) => setReply(e.target.value)} aria-label="Reply" placeholder="Reply the customer sees in their account" className="field mt-3 !h-10" />
+      <div className="mt-3 flex flex-wrap gap-4 text-sm font-medium">
+        {[
+          ["accepted", "Accept"],
+          ["declined", "Decline"],
+          ["done", "Mark as completed"],
+        ].map(([status, label]) => (
+          <button key={status} type="button" disabled={busy} onClick={() => onAnswer(status, reply)} className={status === "declined" ? "text-red-700 hover:underline" : "text-brand hover:underline"}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {r.type !== "help" && <p className="mt-2 text-xs text-muted">Accepting doesn&apos;t move any money. Cancel or refund the order in Shopify too.</p>}
     </div>
   );
 }
@@ -315,6 +370,7 @@ interface Customer {
   name: string;
   email: string;
   phone?: string;
+  offers?: { email: boolean; whatsapp: boolean };
   blocked?: boolean;
   createdAt: string;
   lastLoginAt?: string;
@@ -329,7 +385,7 @@ export function Customers() {
   return (
     <div>
       <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search customers" className="field !h-10 max-w-xs !rounded-full" />
-      {error && <p className="mt-4 text-red-700">{error}</p>}
+      {error && <Notice className="mt-4">{error}</Notice>}
       <div className="mt-5 overflow-x-auto rounded-2xl border border-line/70 bg-white">
         <table className="w-full min-w-[720px] text-left text-sm">
           <thead className="bg-bone text-xs uppercase tracking-wide text-muted">
@@ -348,7 +404,10 @@ export function Customers() {
               <tr key={u._id} className={u.blocked ? "opacity-50" : ""}>
                 <td className="px-4 py-3 font-medium">{u.name}</td>
                 <td className="px-4 py-3 text-muted">{u.email}</td>
-                <td className="px-4 py-3 text-muted">{u.phone || "-"}</td>
+                <td className="px-4 py-3 text-muted">
+                  {u.phone || "-"}
+                  {u.offers?.whatsapp && <span className="block text-xs text-brand">Wants WhatsApp offers</span>}
+                </td>
                 <td className="px-4 py-3 text-muted">{u.createdAt.slice(0, 10)}</td>
                 <td className="px-4 py-3">{u.orders}</td>
                 <td className="px-4 py-3">{formatPrice(u.spent)}</td>
@@ -358,9 +417,10 @@ export function Customers() {
                     onClick={async () => {
                       try {
                         await patchJSON(`/admin/users/${u._id}`, { blocked: !u.blocked });
+                        toast.success(u.blocked ? `${u.name} can sign in again.` : `${u.name} is blocked.`);
                         await reload();
                       } catch (e) {
-                        alert((e as Error).message);
+                        toast.error((e as Error).message);
                       }
                     }}
                     className={u.blocked ? "text-brand hover:underline" : "text-red-700 hover:underline"}
@@ -413,7 +473,7 @@ export function Subscribers() {
           Export CSV
         </button>
       </div>
-      {error && <p className="mt-4 text-red-700">{error}</p>}
+      {error && <Notice className="mt-4">{error}</Notice>}
       <div className="mt-5 overflow-x-auto rounded-2xl border border-line/70 bg-white">
         <table className="w-full min-w-[560px] text-left text-sm">
           <thead className="bg-bone text-xs uppercase tracking-wide text-muted">
@@ -434,12 +494,13 @@ export function Subscribers() {
                   <button
                     type="button"
                     onClick={async () => {
-                      if (!confirm(`Remove ${s.email} from the list?`)) return;
+                      if (!(await ask({ title: "Remove this subscriber?", text: s.email, yes: "Remove", danger: true }))) return;
                       try {
                         await deleteJSON(`/admin/subscribers/${s._id}`);
+                        toast.success("Subscriber removed.");
                         await reload();
                       } catch (e) {
-                        alert((e as Error).message);
+                        toast.error((e as Error).message);
                       }
                     }}
                     className="text-red-700 hover:underline"
@@ -467,7 +528,7 @@ export function Assistant() {
   const { data, error } = useLoad<ChatLogs>("/admin/chat-logs");
   return (
     <div className="space-y-6">
-      {error && <p className="text-red-700">{error}</p>}
+      {error && <Notice>{error}</Notice>}
       {data && (
         <div className="grid gap-4 sm:grid-cols-3">
           <Card label="Questions (30 days)" value={String(data.last30Days.conversations)} />
@@ -502,7 +563,6 @@ export function Assistant() {
 // ---------- Settings ----------
 
 const SETTING_FIELDS: { name: string; label: string; help?: string; type?: "number" }[] = [
-  { name: "shopifyUrl", label: "Shopify store URL", help: "Linked from the header and footer" },
   { name: "whatsappNumber", label: "WhatsApp number", help: "International format, digits only - e.g. 919899491916" },
   { name: "whatsappMessage", label: "WhatsApp greeting message" },
   { name: "instagramUrl", label: "Instagram URL" },
@@ -510,12 +570,21 @@ const SETTING_FIELDS: { name: string; label: string; help?: string; type?: "numb
   { name: "supportPhone", label: "Support phone (display)" },
   { name: "freeShippingAbove", label: "Free delivery above (₹)", type: "number" },
   { name: "shippingFee", label: "Delivery fee (₹)", type: "number" },
+  { name: "dispatchNote", label: "Dispatch time", help: "Shown on every product page" },
+  { name: "deliveryNote", label: "Delivery time", help: "Shown on every product page" },
+  { name: "returnNote", label: "Returns, in one line", help: "Shown on every product page" },
+  { name: "supportHours", label: "Support hours", help: "Shown on the contact page" },
+  { name: "businessName", label: "Registered business name", help: "Shown on the contact page, product pages and receipts" },
+  { name: "businessAddress", label: "Registered address" },
+  { name: "gstin", label: "GSTIN" },
+  { name: "fssai", label: "FSSAI licence number" },
+  { name: "grievanceOfficer", label: "Grievance officer", help: "Name, email and phone" },
 ];
 
 export function Settings() {
   const { data, error } = useLoad<{ settings: Record<string, unknown> }>("/admin/settings");
-  const [msg, setMsg] = useState<string | null>(null);
-  if (error) return <p className="text-red-700">{error}</p>;
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  if (error) return <Notice>{error}</Notice>;
   if (!data) return <p className="text-muted">Loading…</p>;
   return (
     <form
@@ -526,9 +595,9 @@ export function Settings() {
         const body = Object.fromEntries(SETTING_FIELDS.map((s) => [s.name, s.type === "number" ? Number(f.get(s.name)) : String(f.get(s.name) ?? "").trim()]));
         try {
           await putJSON("/admin/settings", body);
-          setMsg("Saved. Changes appear on the site within a minute.");
+          setMsg({ ok: true, text: "Saved. Changes appear on the site within a minute." });
         } catch (err) {
-          setMsg((err as Error).message);
+          setMsg({ ok: false, text: (err as Error).message });
         }
       }}
     >
@@ -539,7 +608,7 @@ export function Settings() {
           {s.help && <span className="mt-1 block text-xs text-muted">{s.help}</span>}
         </label>
       ))}
-      {msg && <p className="text-sm text-brand">{msg}</p>}
+      {msg && <Notice tone={msg.ok ? "success" : "error"}>{msg.text}</Notice>}
       <button type="submit" className="btn btn-brand">
         Save settings
       </button>

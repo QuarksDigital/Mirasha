@@ -10,6 +10,23 @@ const MAX_QTY = 20;
 // An item a signed-out shopper tried to add; added for them once they've signed in.
 const PENDING_KEY = "mirasha-pending-add";
 
+// "Buy now": one item that goes straight to checkout and leaves the cart as it is.
+const BUY_NOW_KEY = "mirasha-buy-now";
+
+export function readBuyNow(): CartItem | null {
+  try {
+    const item = JSON.parse(sessionStorage.getItem(BUY_NOW_KEY) ?? "null");
+    return item?.slug && item?.sku ? item : null;
+  } catch {
+    return null;
+  }
+}
+export function clearBuyNow() {
+  try {
+    sessionStorage.removeItem(BUY_NOW_KEY);
+  } catch {}
+}
+
 interface CartContextValue {
   items: CartItem[];
   count: number;
@@ -19,6 +36,7 @@ interface CartContextValue {
   open: () => void;
   close: () => void;
   add: (item: Omit<CartItem, "quantity">, quantity?: number) => void;
+  buyNow: (item: Omit<CartItem, "quantity">, quantity?: number) => void;
   setQuantity: (sku: string, quantity: number) => void;
   remove: (sku: string) => void;
   clear: () => void;
@@ -75,6 +93,17 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     [user, loading, addNow, router]
   );
 
+  const buyNow = useCallback<CartContextValue["buyNow"]>(
+    (item, quantity = 1) => {
+      try {
+        sessionStorage.setItem(BUY_NOW_KEY, JSON.stringify({ ...item, quantity: Math.min(MAX_QTY, quantity) }));
+      } catch {}
+      // signed-out shoppers are sent to sign in from there, and come straight back
+      router.push("/checkout?buy=1");
+    },
+    [router]
+  );
+
   useEffect(() => {
     if (!user || !ready) return;
     try {
@@ -108,11 +137,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       open: () => setIsOpen(true),
       close: () => setIsOpen(false),
       add,
+      buyNow,
       setQuantity,
       remove,
       clear,
     }),
-    [items, isOpen, ready, add, setQuantity, remove, clear]
+    [items, isOpen, ready, add, buyNow, setQuantity, remove, clear]
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

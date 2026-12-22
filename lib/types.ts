@@ -48,6 +48,9 @@ export interface Product {
   isBestseller: boolean;
   faq: { q: string; a: string }[];
   isCombo?: boolean;
+  /** categories besides `category` */
+  collections?: string[];
+  onHome?: boolean;
   /** items included in a combo */
   components?: { slug: string; name: string; sku: string; label: string; quantity: number }[];
 }
@@ -132,9 +135,40 @@ export interface SiteSettings {
   whatsappNumber?: string;
   whatsappMessage?: string;
   instagramUrl?: string;
-  shopifyUrl?: string;
   supportEmail?: string;
   supportPhone?: string;
   freeShippingAbove?: number;
   shippingFee?: number;
+  businessName?: string;
+  businessAddress?: string;
+  gstin?: string;
+  fssai?: string;
+  grievanceOfficer?: string;
+  supportHours?: string;
+  dispatchNote?: string;
+  deliveryNote?: string;
+  returnNote?: string;
+  popup?: Popup | null;
+}
+
+/** The home page popup, set up in the admin panel */
+export interface Popup {
+  eyebrow?: string;
+  title: string;
+  text?: string;
+  image?: string;
+  button?: string;
+  link?: string;
+  code?: string;
+  delay: number;
+  repeat: "daily" | "always" | "once";
+}
+
+export interface Review {
+  _id: string;
+  name: string;
+  rating: number;
+  title?: string;
+  text: string;
+  at: string;
 }

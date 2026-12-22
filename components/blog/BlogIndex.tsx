@@ -6,6 +6,8 @@ import Link from "next/link";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import type { Post } from "@/lib/types";
+import { postIndex, toSearchPost } from "@/lib/search";
+import { search } from "@/lib/semantic";
 import { isUploaded } from "@/lib/upload";
 
 gsap.registerPlugin(useGSAP);
@@ -16,7 +18,12 @@ export default function BlogIndex({ posts }: { posts: Post[] }) {
   const [category, setCategory] = useState("All");
   const grid = useRef<HTMLDivElement>(null);
   const categories = useMemo(() => ["All", ...new Set(posts.map((p) => p.category))], [posts]);
-  const visible = category === "All" ? posts : posts.filter((p) => p.category === category);
+  const [q, setQ] = useState("");
+  const index = useMemo(() => postIndex(posts.map(toSearchPost)), [posts]);
+  const visible = useMemo(() => {
+    const list = q.trim() ? search(index, q).flatMap((r) => posts.find((p) => p.slug === r.key) ?? []) : posts;
+    return category === "All" ? list : list.filter((p) => p.category === category);
+  }, [posts, index, q, category]);
   const [featured, ...rest] = visible;
 
   // Stagger the cards in on first load and whenever the filter changes.
@@ -29,6 +36,7 @@ export default function BlogIndex({ posts }: { posts: Post[] }) {
 
   return (
     <div className="container-x pb-32">
+      <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search articles" aria-label="Search articles" className="field mb-5 !h-11 max-w-sm !rounded-full" />
       <nav className="-mx-1 mb-10 flex gap-2 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Filter articles">
         {categories.map((c) => (
           <button
@@ -75,7 +83,7 @@ export default function BlogIndex({ posts }: { posts: Post[] }) {
             </Link>
           ))}
         </div>
-        {visible.length === 0 && <p className="py-20 text-center text-muted">No articles in this category yet.</p>}
+        {visible.length === 0 && <p className="py-20 text-center text-muted">{q.trim() ? `No articles match “${q.trim()}”.` : "No articles in this category yet."}</p>}
       </div>
     </div>
   );

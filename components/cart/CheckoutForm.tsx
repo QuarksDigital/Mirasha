@@ -1,32 +1,38 @@
 "use client";
 
+import Notice from "@/components/ui/Notice";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useCart } from "@/components/providers/CartProvider";
+import { useRouter, useSearchParams } from "next/navigation";
+import { clearBuyNow, readBuyNow, useCart } from "@/components/providers/CartProvider";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { getJSON, postJSON } from "@/lib/client-api";
+import { chooseDelivery, useDelivery } from "@/lib/delivery";
+import { STATES } from "@/lib/states";
+import type { CartItem } from "@/lib/types";
+import Field from "@/components/ui/Field";
+import CouponPicker from "./CouponPicker";
 import { useQuote } from "./useQuote";
 import OrderSummary from "./OrderSummary";
 import ShopifyCheckout, { readLastCheckout } from "./ShopifyCheckout";
 
-const STATES = [
-  "Andhra Pradesh", "Assam", "Bihar", "Chhattisgarh", "Delhi", "Goa", "Gujarat", "Haryana", "Himachal Pradesh",
-  "Jharkhand", "Karnataka", "Kerala", "Madhya Pradesh", "Maharashtra", "Odisha", "Punjab", "Rajasthan",
-  "Tamil Nadu", "Telangana", "Uttar Pradesh", "Uttarakhand", "West Bengal", "Other",
-];
-
 export default function CheckoutForm() {
-  const { items, clear, ready } = useCart();
-  const { user, loading } = useAuth();
+  const cart = useCart();
+  // "Buy now" checks out one item and leaves the cart alone
+  const buying = useSearchParams().get("buy") === "1";
+  const [single, setSingle] = useState<CartItem[] | null>(null);
+  const items = buying ? (single ?? []) : cart.items;
+  const ready = buying ? single !== null : cart.ready;
+  const clear = buying ? clearBuyNow : cart.clear;
+  const { user, loading, refresh } = useAuth();
   const router = useRouter();
-  const [couponInput, setCouponInput] = useState("");
   const [coupon, setCoupon] = useState("");
   const { quote, error, couponError } = useQuote(items, coupon);
   const [submitting, setSubmitting] = useState(false);
   const [orderNumber, setOrderNumber] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const address = user?.addresses?.[0];
+  const delivery = useDelivery(); // what they picked in the navbar
+  const address = delivery ?? user?.addresses?.find((a) => a.isDefault) ?? user?.addresses?.[0];
   // "shopify" when the backend has a Shopify store connected, else our own checkout
   const [provider, setProvider] = useState<"shopify" | "internal" | null>(null);
   const [resumeUrl, setResumeUrl] = useState<string | null>(null);
@@ -43,10 +49,17 @@ export default function CheckoutForm() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!buying) return;
+    const item = readBuyNow();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from sessionStorage after mount
+    setSingle(item ? [item] : []);
+  }, [buying]);
+
   // Buying needs an account: send signed-out shoppers to sign in, then straight back here.
   useEffect(() => {
-    if (!loading && !user && !orderNumber) router.replace("/login?next=/checkout&reason=checkout");
-  }, [loading, user, orderNumber, router]);
+    if (!loading && !user && !orderNumber) router.replace(`/login?next=${encodeURIComponent(buying ? "/checkout?buy=1" : "/checkout")}&reason=checkout`);
+  }, [loading, user, orderNumber, router, buying]);
 
   if (orderNumber) {
     return (
@@ -70,14 +83,14 @@ export default function CheckoutForm() {
     );
   }
 
-  if (loading || !user || !provider) {
+  if (loading || !user || !provider || !ready) {
     return <p className="mt-10 text-muted">{!loading && !user ? "Taking you to sign in…" : "Loading…"}</p>;
   }
 
-  if (ready && items.length === 0) {
+  if (items.length === 0) {
     return (
       <div className="mt-10">
-        <p className="text-xl text-muted">Your cart is empty.</p>
+        <p className="text-xl text-muted">{buying ? "There is nothing to buy here any more." : "Your cart is empty."}</p>
         {resumeUrl && (
           <p className="mt-4 text-muted">
             Didn&apos;t finish paying?{" "}
@@ -93,7 +106,7 @@ export default function CheckoutForm() {
     );
   }
 
-  if (provider === "shopify") return <ShopifyCheckout />;
+  if (provider === "shopify") return <ShopifyCheckout items={items} onDone={clear} />;
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -102,7 +115,7 @@ export default function CheckoutForm() {
     setSubmitting(true);
     setSubmitError(null);
     try {
-      const { order } = await postJSON<{ order: { orderNumber: string } }>("/orders", {
+      const { order, addressId } = await postJSON<{ order: { orderNumber: string }; addressId: string | null }>("/orders", {
         items: items.map(({ slug, sku, quantity }) => ({ slug, sku, quantity })),
         couponCode: quote?.coupon?.code,
         customer: { name: v("name"), email: v("email"), phone: v("phone") },
@@ -110,6 +123,8 @@ export default function CheckoutForm() {
       });
       clear();
       setOrderNumber(order.orderNumber);
+      if (addressId) chooseDelivery({ addressId });
+      void refresh(); // the address is on their account now
     } catch (err) {
       setSubmitError((err as Error).message);
     } finally {
@@ -158,36 +173,8 @@ export default function CheckoutForm() {
         </Fieldset>
       </div>
       <OrderSummary quote={quote} error={error}>
-        <div className="mt-6 border-t border-line pt-5">
-          <label htmlFor="coupon" className="text-sm text-muted">
-            Coupon code
-          </label>
-          <div className="mt-2 flex gap-2">
-            <input
-              id="coupon"
-              value={couponInput}
-              onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  setCoupon(couponInput.trim());
-                }
-              }}
-              placeholder="WELCOME10"
-              className="field !h-11 uppercase"
-            />
-            <button type="button" onClick={() => setCoupon(couponInput.trim())} className="btn btn-ghost !h-11 !px-4">
-              Apply
-            </button>
-          </div>
-          {couponError && <p className="mt-2 text-sm text-red-700">{couponError}</p>}
-          {quote?.coupon && (
-            <p className="mt-2 text-sm text-brand">
-              ✓ {quote.coupon.code} applied{quote.coupon.description ? ` - ${quote.coupon.description}` : ""}
-            </p>
-          )}
-        </div>
-        {submitError && <p className="mt-4 rounded-2xl bg-white p-3 text-sm">{submitError}</p>}
+        <CouponPicker items={items} value={coupon} onChange={setCoupon} applied={Boolean(quote?.coupon)} message={couponError} />
+        {submitError && <Notice className="mt-4">{submitError}</Notice>}
         <button type="submit" disabled={submitting || !quote} className="btn btn-brand mt-6 w-full">
           {submitting ? "Placing order…" : "Place order"}
         </button>
@@ -202,14 +189,5 @@ function Fieldset({ title, children }: { title: string; children: React.ReactNod
       <legend className="mb-6 text-2xl font-semibold tracking-tight">{title}</legend>
       <div className="grid gap-4 sm:grid-cols-2">{children}</div>
     </fieldset>
-  );
-}
-
-function Field({ label, wide, ...props }: React.InputHTMLAttributes<HTMLInputElement> & { label: string; wide?: boolean }) {
-  return (
-    <label className={`flex flex-col gap-2 ${wide ? "sm:col-span-2" : ""}`}>
-      <span className="text-sm text-muted">{label}</span>
-      <input {...props} className="field" />
-    </label>
   );
 }

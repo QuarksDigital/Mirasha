@@ -45,11 +45,14 @@ export default async function OffersSection() {
 
         {combos.length > 0 && (
           <>
-            <h3 data-reveal className="headline mb-8 mt-20 text-3xl md:text-4xl">
-              <T k="home.offers.combos" d="Combos" />
-            </h3>
+            <div data-reveal className="mb-8 mt-20 flex items-baseline justify-between gap-4">
+              <T as="h3" k="home.offers.combos" d="Combos" className="headline text-3xl md:text-4xl" />
+              <Link href="/shop?category=combos" className="link text-[17px]">
+                <T k="home.offers.combos.link" d="All combos ›" />
+              </Link>
+            </div>
             <div className="product-grid lg:grid-cols-4">
-              {combos.slice(0, 4).map((p) => (
+              {combos.slice(0, 8).map((p) => (
                 <div key={p.slug} data-reveal>
                   <ProductCard product={p} />
                 </div>

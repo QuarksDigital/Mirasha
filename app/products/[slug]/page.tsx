@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import AddToCart from "@/components/product/AddToCart";
 import { EditButton } from "@/components/edit/EditButton";
-import { isUploaded } from "@/lib/upload";
+import Gallery from "@/components/product/Gallery";
+import Reviews from "@/components/product/Reviews";
 import ProductCard from "@/components/product/ProductCard";
-import { getProduct, getProducts } from "@/lib/api";
-import { CATEGORY_NAMES } from "@/lib/format";
+import { getCategories, getProduct, getProducts, getReviews, getSettings } from "@/lib/api";
 import { breadcrumbLd, jsonLd, pageMeta, productLd } from "@/lib/seo";
 
 export async function generateStaticParams() {
@@ -35,7 +34,7 @@ export default function ProductPage({ params }: PageProps<"/products/[slug]">) {
 
 function ProductSkeleton() {
   return (
-    <div className="container-x grid gap-12 pt-28 lg:grid-cols-2" aria-busy>
+    <div className="container-x grid gap-12 pt-[calc(var(--nav)+2.5rem)] lg:grid-cols-2" aria-busy>
       <div className="aspect-[5/6] animate-pulse rounded-[36px] bg-bone" />
       <div className="space-y-4 pt-6">
         <div className="h-4 w-32 animate-pulse rounded bg-bone" />
@@ -46,14 +45,21 @@ function ProductSkeleton() {
   );
 }
 
+const UNFINISHED = /\((placeholder|to be confirmed)\)|to be (added|confirmed)/i;
+
 async function ProductDetails({ params }: { params: PageProps<"/products/[slug]">["params"] }) {
   const { slug } = await params;
   const data = await getProduct(slug);
   if (!data) notFound();
   const { product: p, related } = data;
+  const [categories, settings, reviews] = await Promise.all([getCategories(), getSettings(), getReviews(slug)]);
+  const category = categories.find((c) => c.slug === p.category);
 
   const facts = [
+    ["Brand", p.brand],
     ["Form", p.form],
+    ["Sizes", p.variants.map((v) => v.label).join(", ")],
+    ["Sanskrit name", p.sanskritName],
     ["Dosage", p.dosage],
     ["Balances", p.doshas.join(", ")],
     ["Shelf life", p.shelfLife],
@@ -61,28 +67,36 @@ async function ProductDetails({ params }: { params: PageProps<"/products/[slug]"
     ["Manufacturer", p.manufacturer],
     ["Country of origin", p.countryOfOrigin],
     ["Licence", p.ayushLicense],
-  ].filter(([, v]) => v);
+    ["Marketed by", [settings.businessName, settings.businessAddress].filter(Boolean).join(", ")],
+    ["Customer care", [settings.supportPhone, settings.supportEmail].filter(Boolean).join(" · ")],
+    ["Product code", p.variants.map((v) => v.sku).join(", ")],
+  ].filter(([, v]) => v && !UNFINISHED.test(v)); // half-filled details stay off the page
 
   return (
-    <div className="pt-24">
+    <div className="pt-[var(--nav)]">
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(productLd(p))} />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={jsonLd(breadcrumbLd([{ name: "Shop", path: "/shop" }, { name: CATEGORY_NAMES[p.category] ?? p.category, path: `/shop?category=${p.category}` }, { name: p.name, path: `/products/${p.slug}` }]))}
+        dangerouslySetInnerHTML={jsonLd(breadcrumbLd([{ name: "Shop", path: "/shop" }, ...(category ? [{ name: category.name, path: `/shop?category=${category.slug}` }] : []), { name: p.name, path: `/products/${p.slug}` }]))}
       />
       <div className="container-x">
         <nav className="flex flex-wrap gap-1.5 pt-6 text-sm text-muted" aria-label="Breadcrumb">
           <Link href="/shop" className="hover:text-ink">Shop</Link>
+          {category && (
+            <>
+              <span>›</span>
+              <Link href={`/shop?category=${category.slug}`} className="hover:text-ink">{category.name}</Link>
+            </>
+          )}
           <span>›</span>
-          <Link href={`/shop?category=${p.category}`} className="hover:text-ink">{CATEGORY_NAMES[p.category]}</Link>
+          <span className="text-ink">{p.name}</span>
         </nav>
 
         <section className="grid gap-10 pt-8 lg:grid-cols-[1.1fr_1fr] lg:gap-20">
-          <div className="lg:sticky lg:top-24 lg:self-start">
-            <div className="relative aspect-[5/6] overflow-hidden rounded-[36px] bg-bone">
-              <Image src={p.images[0]} unoptimized={isUploaded(p.images[0])} alt={p.name} fill preload sizes="(min-width: 1024px) 55vw, 100vw" className="object-cover" />
+          <div className="lg:sticky lg:top-[var(--nav)] lg:self-start">
+            <Gallery images={p.images} name={p.name}>
               {p._id && <EditButton target={{ resource: "products", id: p._id }} label="Edit product, photos & prices" className="absolute right-4 top-4" />}
-            </div>
+            </Gallery>
           </div>
 
           <div className="pb-8">
@@ -90,13 +104,13 @@ async function ProductDetails({ params }: { params: PageProps<"/products/[slug]"
             <h1 className="headline mt-2 text-4xl md:text-5xl">{p.name}</h1>
             <p className="mt-3 text-xl text-muted">{p.tagline}</p>
             {p.reviewCount > 0 && (
-              <p className="mt-4 text-sm text-muted">
-                <span className="text-ink">★ {p.rating.toFixed(1)}</span> · {p.reviewCount.toLocaleString("en-IN")} reviews
-              </p>
+              <a href="#reviews" className="mt-4 block text-sm text-muted hover:text-ink">
+                <span className="text-ink">★ {p.rating.toFixed(1)}</span> · {p.reviewCount.toLocaleString("en-IN")} {p.reviewCount === 1 ? "review" : "reviews"}
+              </a>
             )}
 
             <div className="mt-10">
-              <AddToCart product={p} />
+              <AddToCart product={p} delivery={settings} />
             </div>
 
             <ul className="mt-10 flex flex-wrap gap-2">
@@ -108,15 +122,15 @@ async function ProductDetails({ params }: { params: PageProps<"/products/[slug]"
             </ul>
 
             <div className="mt-14 space-y-12">
-              <Block title="Overview">
-                <p className="text-lg leading-relaxed text-muted">{p.description}</p>
-              </Block>
+              {p.description && <Block title="Overview">
+                <p className="whitespace-pre-line text-lg leading-relaxed text-muted">{p.description}</p>
+              </Block>}
 
               {p.components && p.components.length > 0 && (
                 <Block title="What's in the combo">
                   <ul className="divide-y divide-line/70 border-y border-line/70">
                     {p.components.map((c) => (
-                      <li key={c.slug} className="flex items-center justify-between gap-4 py-4">
+                      <li key={c.sku || c.slug} className="flex items-center justify-between gap-4 py-4">
                         <Link href={`/products/${c.slug}`} className="font-medium hover:underline">
                           {c.name}
                         </Link>
@@ -129,7 +143,7 @@ async function ProductDetails({ params }: { params: PageProps<"/products/[slug]"
                 </Block>
               )}
 
-              <Block title="Benefits">
+              {p.benefits.length > 0 && <Block title="Benefits">
                 <ul className="space-y-3">
                   {p.benefits.map((b) => (
                     <li key={b} className="flex gap-3">
@@ -138,15 +152,15 @@ async function ProductDetails({ params }: { params: PageProps<"/products/[slug]"
                     </li>
                   ))}
                 </ul>
-              </Block>
+              </Block>}
 
-              <Block title="Key ingredients">
+              {p.keyIngredients.length > 0 && <Block title="Key ingredients">
                 <ul className="divide-y divide-line/70 border-y border-line/70">
                   {p.keyIngredients.map((i) => (
                     <li key={i.name} className="flex items-baseline justify-between gap-6 py-4">
                       <div>
                         <p className="font-medium">{i.name}</p>
-                        <p className="text-sm italic text-muted">{i.latin}</p>
+                        <p className="text-sm italic text-muted">{i.latin.replace(/\s*\((placeholder|to be confirmed)\)/i, "")}</p>
                       </div>
                       <div className="text-right text-sm">
                         <p>{i.amount}</p>
@@ -155,12 +169,12 @@ async function ProductDetails({ params }: { params: PageProps<"/products/[slug]"
                     </li>
                   ))}
                 </ul>
-              </Block>
+              </Block>}
 
-              <Block title="How to use">
+              {(p.dosage || p.howToUse) && <Block title="How to use">
                 <p className="text-lg font-medium">{p.dosage}</p>
                 <p className="mt-2 leading-relaxed text-muted">{p.howToUse}</p>
-              </Block>
+              </Block>}
 
               <Block title="Precautions">
                 <ul className="space-y-2 text-muted">
@@ -201,6 +215,8 @@ async function ProductDetails({ params }: { params: PageProps<"/products/[slug]"
           </div>
         </section>
       </div>
+
+      <Reviews product={p} reviews={reviews} />
 
       {related.length > 0 && (
         <section className="mt-16 bg-bone py-24">

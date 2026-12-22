@@ -40,7 +40,7 @@ export default async function OfferMarquee({ tone = "dark", reverse = false }: {
     <section
       aria-label="Current offers"
       className={`marquee relative flex h-10 items-center overflow-hidden ${dark ? "bg-brand" : "border-y border-line/70 bg-bone"} ${reverse ? "marquee-reverse" : ""}`}
-      style={{ ["--marquee-duration" as string]: `${Math.max(28, items.length * 5)}s` }}
+      style={{ ["--marquee-duration" as string]: `${Math.max(80, items.length * 14)}s` }}
     >
       <div className="marquee-track flex w-max">
         {half(false)}

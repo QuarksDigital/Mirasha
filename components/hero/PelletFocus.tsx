@@ -24,22 +24,17 @@ const smoothstep = (a: number, b: number, x: number) => {
  * burst, so the idle capsule renders without the extra pass.
  *
  * The first enabled frames compile the DOF shaders plus render-target variants of every scene
- * material (a few hundred ms). That happens behind the loading screen: `onWarm` fires once
- * they're done, and the loader waits for it, so nothing stalls during the reveal or the burst.
+ * material (a few hundred ms). PillScene mounts this just after the reveal, while the bottle is
+ * idle, so nothing stalls during the burst.
  */
-export default function PelletFocus({ progress, onWarm }: { progress: React.RefObject<number>; onWarm: () => void }) {
+export default function PelletFocus({ progress }: { progress: React.RefObject<number> }) {
   const dof = useRef<DepthOfFieldEffect>(null);
   const frames = useRef(0);
-  const warmed = useRef(false);
   const [on, setOn] = useState(true);
   useFrame(() => {
     const p = progress.current ?? 0;
     const k = smoothstep(BLUR_START, BLUR_FULL, p);
     const warming = frames.current++ < WARM_FRAMES;
-    if (!warming && !warmed.current) {
-      warmed.current = true;
-      onWarm();
-    }
     const want = k > 0 || warming;
     if (want !== on) setOn(want);
     if (!dof.current) return;

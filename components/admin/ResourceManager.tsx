@@ -3,7 +3,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { deleteJSON, getJSON, postJSON, putJSON, shopifyWarning, variantsOf, type ShopifyResult } from "@/lib/client-api";
 import { formatPrice } from "@/lib/format";
+import Choices from "./Choices";
 import type { Field, ResourceConfig } from "./schemas";
+import { optionsOf, useCategories, withCurrent } from "./useCategories";
+import Notice from "@/components/ui/Notice";
+import { ask, toast } from "@/lib/feedback";
+import { Fade, Pop, Presence } from "@/components/ui/Motion";
 
 type Doc = Record<string, unknown> & { _id: string };
 
@@ -20,6 +25,7 @@ function cell(doc: Doc, col: ResourceConfig["columns"][number]) {
 
 function toFormValue(field: Field, value: unknown) {
   if (field.type === "list") return Array.isArray(value) ? value.join("\n") : "";
+  if (field.type === "choices") return Array.isArray(value) ? value : [];
   if (field.type === "json") return value === undefined ? "" : JSON.stringify(value, null, 2);
   if (field.type === "boolean") return Boolean(value);
   return value ?? "";
@@ -46,6 +52,7 @@ function fromForm(fields: Field[], values: Record<string, unknown>) {
 }
 
 export default function ResourceManager({ config, extraActions }: { config: ResourceConfig; extraActions?: React.ReactNode }) {
+  const categories = useCategories(config.fields.some((f) => f.source === "categories"));
   const [items, setItems] = useState<Doc[] | null>(null);
   const [q, setQ] = useState("");
   const [editing, setEditing] = useState<{ id: string | null; original?: Doc; values: Record<string, unknown> } | null>(null);
@@ -94,7 +101,9 @@ export default function ResourceManager({ config, extraActions }: { config: Reso
       const saved = editing.id
         ? await putJSON<ShopifyResult>(`/admin/${config.key}/${editing.id}`, { ...body, ...stock })
         : await postJSON<ShopifyResult>(`/admin/${config.key}`, body);
-      setWarning(shopifyWarning(saved));
+      const warn = shopifyWarning(saved);
+      setWarning(warn);
+      if (!warn) toast.success("Saved.");
       setEditing(null);
       await load();
     } catch (e) {
@@ -106,9 +115,11 @@ export default function ResourceManager({ config, extraActions }: { config: Reso
 
   async function remove(doc: Doc) {
     const label = String(doc.name ?? doc.title ?? doc.code ?? doc.url ?? "this item");
-    if (!window.confirm(`Delete “${label}”? This can't be undone.`)) return;
+    if (!(await ask({ title: `Delete “${label}”?`, text: "This can't be undone.", yes: "Delete", danger: true }))) return;
     try {
-      setWarning(shopifyWarning(await deleteJSON<ShopifyResult>(`/admin/${config.key}/${doc._id}`)));
+      const warn = shopifyWarning(await deleteJSON<ShopifyResult>(`/admin/${config.key}/${doc._id}`));
+      setWarning(warn);
+      if (!warn) toast.success(`${label} deleted.`);
       await load();
     } catch (e) {
       setError((e as Error).message);
@@ -128,8 +139,8 @@ export default function ResourceManager({ config, extraActions }: { config: Reso
           </button>
         </div>
       </div>
-      {warning && !editing && <p role="status" className="mt-4 rounded-xl bg-gold-soft p-3 text-sm">{warning}</p>}
-      {error && !editing && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+      {warning && !editing && <Notice tone="warning" className="mt-4">{warning}</Notice>}
+      {error && !editing && <Notice className="mt-4">{error}</Notice>}
 
       <div className="mt-5 overflow-x-auto rounded-2xl border border-line/70 bg-white">
         <table className="w-full min-w-[640px] text-left text-sm">
@@ -179,9 +190,10 @@ export default function ResourceManager({ config, extraActions }: { config: Reso
         </table>
       </div>
 
+      <Presence>
       {editing && (
-        <div className="fixed inset-0 z-[90] flex justify-end bg-black/30" onClick={() => !saving && setEditing(null)}>
-          <div className="flex h-full w-full max-w-2xl flex-col bg-paper shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <Fade className="fixed inset-0 z-[90] flex justify-end bg-black/30" onClick={() => !saving && setEditing(null)}>
+          <Pop className="flex h-full w-full max-w-2xl flex-col bg-paper shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-line/70 px-6 py-4">
               <p className="text-lg font-semibold">
                 {editing.id ? "Edit" : "New"} {config.singular}
@@ -191,8 +203,11 @@ export default function ResourceManager({ config, extraActions }: { config: Reso
               </button>
             </div>
             <div className="flex-1 space-y-5 overflow-y-auto px-6 py-6" data-lenis-prevent>
-              {config.fields.map((f) => (
-                <label key={f.name} className="block">
+              {config.fields.map((f) => {
+                // a <label> around several buttons would click the first one
+                const Row = f.type === "choices" ? "div" : "label";
+                return (
+                <Row key={f.name} className="block">
                   <span className="text-sm font-medium">
                     {f.label}
                     {f.required && <span className="text-red-700"> *</span>}
@@ -205,12 +220,14 @@ export default function ResourceManager({ config, extraActions }: { config: Reso
                   ) : f.type === "select" ? (
                     <select value={String(editing.values[f.name] ?? "")} onChange={(e) => set(f.name, e.target.value)} className="field mt-2">
                       <option value="">Select…</option>
-                      {f.options?.map((o) => (
-                        <option key={o} value={o}>
-                          {o}
+                      {withCurrent(optionsOf(f, categories), editing.values[f.name]).map((o) => (
+                        <option key={o.value} value={o.value}>
+                          {o.label}
                         </option>
                       ))}
                     </select>
+                  ) : f.type === "choices" ? (
+                    <Choices options={optionsOf(f, categories)} value={editing.values[f.name]} onChange={(v) => set(f.name, v)} />
                   ) : f.type === "textarea" || f.type === "list" || f.type === "json" ? (
                     <textarea
                       value={String(editing.values[f.name] ?? "")}
@@ -229,11 +246,12 @@ export default function ResourceManager({ config, extraActions }: { config: Reso
                     />
                   )}
                   {f.help && <span className="mt-1 block text-xs text-muted">{f.help}</span>}
-                </label>
-              ))}
+                </Row>
+                );
+              })}
             </div>
             <div className="flex items-center justify-between gap-3 border-t border-line/70 px-6 py-4">
-              <p className="text-sm text-red-700">{error}</p>
+              <Notice>{error}</Notice>
               <div className="flex gap-2">
                 <button type="button" onClick={() => setEditing(null)} className="btn btn-ghost !h-10">
                   Cancel
@@ -243,9 +261,10 @@ export default function ResourceManager({ config, extraActions }: { config: Reso
                 </button>
               </div>
             </div>
-          </div>
-        </div>
+          </Pop>
+        </Fade>
       )}
+      </Presence>
     </div>
   );
 }

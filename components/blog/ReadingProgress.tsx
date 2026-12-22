@@ -23,7 +23,7 @@ export default function ReadingProgress() {
     };
   }, []);
   return (
-    <div className="fixed inset-x-0 top-24 z-40 h-[3px] bg-transparent" aria-hidden>
+    <div className="fixed inset-x-0 top-[var(--nav)] z-40 h-[3px] bg-transparent" aria-hidden>
       <div ref={bar} className="h-full origin-left scale-x-0 bg-gold" />
     </div>
   );

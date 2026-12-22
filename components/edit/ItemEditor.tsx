@@ -3,7 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import { deleteJSON, getJSON, postJSON, putJSON, shopifyWarning, variantsOf, type ShopifyResult } from "@/lib/client-api";
 import { uploadFile } from "@/lib/upload";
+import Choices from "@/components/admin/Choices";
 import { RESOURCES, type Field } from "@/components/admin/schemas";
+import { optionsOf, useCategories, withCurrent } from "@/components/admin/useCategories";
+import Notice from "@/components/ui/Notice";
+import { ask, toast } from "@/lib/feedback";
+import { Fade, Pop } from "@/components/ui/Motion";
 
 export interface EditTarget {
   resource: "products" | "offers" | "testimonials" | "videos" | "posts";
@@ -39,7 +44,7 @@ const IMAGE_LIST = new Set(["images"]);
 const IMAGE_ONE = new Set(["cover", "poster"]);
 // shown up front; everything else sits under "More details"
 const PRIMARY: Record<string, string[]> = {
-  products: ["name", "tagline", "images", "variants", "description", "benefits", "isBestseller", "isFeatured", "isActive"],
+  products: ["name", "tagline", "images", "variants", "description", "benefits", "category", "onHome", "isBestseller", "isFeatured", "isActive"],
   videos: ["url", "title", "poster", "active"],
   posts: ["title", "excerpt", "cover", "category", "published"],
 };
@@ -92,7 +97,8 @@ export default function ItemEditor({ target, onClose, onSaved }: { target: EditT
       }
       await onSaved();
       onClose();
-      if (warning) window.alert(warning);
+      if (warning) toast.warning(warning);
+      else toast.success("Saved.");
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -101,13 +107,14 @@ export default function ItemEditor({ target, onClose, onSaved }: { target: EditT
   };
 
   const remove = async () => {
-    if (!target.id || !window.confirm(`Delete this ${config.singular}? This can't be undone.`)) return;
+    if (!target.id || !(await ask({ title: `Delete this ${config.singular}?`, text: "This can't be undone.", yes: "Delete", danger: true }))) return;
     setBusy(true);
     try {
       const warning = shopifyWarning(await deleteJSON<ShopifyResult>(`/admin/${target.resource}/${target.id}`));
       await onSaved();
       onClose();
-      if (warning) window.alert(warning);
+      if (warning) toast.warning(warning);
+      else toast.success("Deleted.");
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
@@ -120,8 +127,8 @@ export default function ItemEditor({ target, onClose, onSaved }: { target: EditT
   const rest = primary ? fields.filter((f) => !primary.includes(f.name)) : [];
 
   return (
-    <div className="fixed inset-0 z-[90] flex justify-end bg-black/40 backdrop-blur-[2px]" onMouseDown={(e) => e.target === e.currentTarget && !busy && onClose()} data-cms-ui data-lenis-prevent>
-      <div className="flex h-full w-full max-w-xl flex-col bg-paper shadow-2xl">
+    <Fade className="fixed inset-0 z-[90] flex justify-end bg-black/40" onMouseDown={(e) => e.target === e.currentTarget && !busy && onClose()} data-cms-ui data-lenis-prevent>
+      <Pop className="flex h-full w-full max-w-xl flex-col bg-paper shadow-2xl">
         <div className="flex items-center justify-between border-b border-line/70 px-6 py-4">
           <p className="text-lg font-semibold">
             {target.id ? "Edit" : "Add"} {config.singular}
@@ -157,7 +164,7 @@ export default function ItemEditor({ target, onClose, onSaved }: { target: EditT
         </div>
 
         <div className="border-t border-line/70 px-6 py-4">
-          {error && <p className="mb-3 text-sm text-red-600">{error}</p>}
+          {error && <Notice className="mb-3">{error}</Notice>}
           <div className="flex items-center gap-3">
             <button type="button" onClick={submit} disabled={busy || !form} className="btn btn-brand !h-11 disabled:opacity-50">
               {busy ? "Saving…" : "Save"}
@@ -173,14 +180,15 @@ export default function ItemEditor({ target, onClose, onSaved }: { target: EditT
           </div>
           <p className="mt-2 text-xs text-muted">Saves straight to the live site. Every change is recorded in the activity log.</p>
         </div>
-      </div>
-    </div>
+      </Pop>
+    </Fade>
   );
 }
 
 const inputCls = "w-full rounded-xl border border-line bg-white px-3 py-2 text-[15px] outline-none focus:border-brand";
 
 function FieldInput({ field, resource, form, set }: { field: Field; resource: string; form: Doc; set: (name: string, v: unknown) => void }) {
+  const categories = useCategories(field.source === "categories");
   const v = form[field.name];
   const label = (
     <span className="mb-1.5 block text-sm font-medium">
@@ -293,11 +301,20 @@ function FieldInput({ field, resource, form, set }: { field: Field; resource: st
           {label}
           <select className={inputCls} value={String(v ?? "")} onChange={(e) => set(field.name, e.target.value)}>
             <option value="">-</option>
-            {field.options?.map((o) => (
-              <option key={o}>{o}</option>
+            {withCurrent(optionsOf(field, categories), v).map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
             ))}
           </select>
         </label>
+      );
+    case "choices":
+      return (
+        <div>
+          {label}
+          <Choices options={optionsOf(field, categories)} value={v} onChange={(x) => set(field.name, x)} />
+        </div>
       );
     case "list":
       return (
@@ -388,7 +405,7 @@ function MediaInput({ value, onChange, accept, uploadLabel = "Upload image" }: {
           {up.busy ? "Uploading…" : uploadLabel}
         </button>
       </div>
-      {up.error && <p className="text-xs text-red-600">{up.error}</p>}
+      {up.error && <Notice>{up.error}</Notice>}
       <input ref={input} type="file" accept={accept} hidden onChange={up.onFile} />
     </div>
   );
@@ -428,7 +445,7 @@ function ImageList({ value, onChange }: { value: string[]; onChange: (v: string[
           {up.busy ? "Uploading…" : "Add photos"}
         </button>
       </div>
-      {up.error && <p className="mt-1 text-xs text-red-600">{up.error}</p>}
+      {up.error && <Notice className="mt-1">{up.error}</Notice>}
       <p className="mt-1 text-xs text-muted">The first photo is the main one. Best size 1000×1200 px.</p>
       <input ref={input} type="file" accept="image/*" multiple hidden onChange={up.onFile} />
     </div>

@@ -25,10 +25,11 @@ const COLUMNS = [
   {
     title: "Support",
     links: [
-      { href: "#", label: "Shipping & delivery" },
-      { href: "#", label: "Returns & refunds" },
-      { href: "#", label: "Privacy policy" },
-      { href: "#", label: "Terms of use" },
+      { href: "/policies/shipping", label: "Shipping & delivery" },
+      { href: "/policies/returns", label: "Returns & refunds" },
+      { href: "/policies/privacy", label: "Privacy policy" },
+      { href: "/policies/terms", label: "Terms of use" },
+      { href: "/contact", label: "Contact us" },
     ],
   },
 ];
@@ -39,7 +40,6 @@ export default async function Footer() {
     s.instagramUrl && { label: "@mirasha.wellness", href: s.instagramUrl, external: true },
     s.whatsappNumber && { label: `WhatsApp ${s.supportPhone ?? ""}`.trim(), href: `https://wa.me/${s.whatsappNumber}`, external: true },
     s.supportEmail && { label: s.supportEmail, href: `mailto:${s.supportEmail}` },
-    s.shopifyUrl && { label: "Shop on Shopify ↗", href: s.shopifyUrl, external: true },
     { label: "Delhi NCR, India", key: "footer.address" },
   ].filter(Boolean) as { label: string; href?: string; external?: boolean; key?: string }[];
 

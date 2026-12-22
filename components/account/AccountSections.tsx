@@ -1,0 +1,241 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import type { AccountUser } from "@/components/providers/AuthProvider";
+import { useCart } from "@/components/providers/CartProvider";
+import { useCoupons } from "@/components/cart/useCoupons";
+import DealTag from "@/components/product/DealTag";
+import ProductRow from "@/components/product/ProductRow";
+import Icon, { type IconName } from "@/components/ui/Icon";
+import { getJSON } from "@/lib/client-api";
+import { discount, formatPrice } from "@/lib/format";
+import { orderDate, REQUEST_LABEL, REQUEST_STATUS, STATUS_LABEL, type CustomerOrder } from "@/lib/orders";
+import type { Product, SiteSettings } from "@/lib/types";
+import type { Tab } from "./AccountView";
+import Notice from "@/components/ui/Notice";
+
+const card = "rounded-[28px] bg-bone p-6";
+const Skeleton = () => <div className="h-40 animate-pulse rounded-[28px] bg-bone" />;
+
+const ACTIVE = ["paid", "processing", "shipped"];
+
+function Shelf({ icon, title, more, children }: { icon: IconName; title: string; more?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <section className="rounded-[24px] border border-line/70 bg-white px-5 pt-5 md:px-7">
+      <div className="flex items-center justify-between gap-4 border-b border-line/70 pb-4">
+        <h2 className="flex items-center gap-2.5 text-xl font-semibold tracking-tight">
+          <Icon name={icon} className="h-6 w-6 opacity-75" />
+          {title}
+        </h2>
+        <span className="shrink-0 text-sm text-[#0a6780]">{more}</span>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** What is worth acting on now: orders on the way, the cart, deals and things to buy again. */
+export function Overview({ user, orders, products, settings, go }: { user: AccountUser; orders: CustomerOrder[] | null; products: Product[]; settings: SiteSettings; go: (t: Tab) => void }) {
+  const cart = useCart();
+  const coupons = useCoupons();
+  const coming = (orders ?? []).filter((o) => ACTIVE.includes(o.status)).slice(0, 2);
+  const inCart = cart.items.flatMap((item) => {
+    const product = products.find((p) => p.slug === item.slug);
+    return product ? [{ item, product }] : [];
+  });
+  const cartSlugs = new Set(inCart.map((x) => x.item.slug));
+  const boughtAt = new Map((orders ?? []).filter((o) => !["pending_payment", "cancelled", "refunded"].includes(o.status)).flatMap((o) => o.items.map((i) => [i.slug, o.createdAt] as const)).reverse());
+  const again = products.filter((p) => boughtAt.has(p.slug) && !cartSlugs.has(p.slug)).slice(0, 3);
+  // things they saved come first, then the biggest discounts
+  const off = (p: Product) => discount(p.variants[0]?.price ?? 0, p.variants[0]?.mrp ?? 0);
+  const liked = (p: Product) => Number(user.wishlist?.includes(p.slug) ?? false);
+  const deals = products
+    .filter((p) => off(p) > 0 && p.variants[0].stock > 0 && !cartSlugs.has(p.slug) && !again.includes(p))
+    .sort((a, b) => liked(b) - liked(a) || off(b) - off(a))
+    .slice(0, 5);
+  const best = coupons?.[0];
+
+  return (
+    <div className="space-y-6">
+      {coming.map((o) => (
+        <Link key={o._id} href={`/account/orders/${o._id}`} className="flex flex-wrap items-center gap-4 rounded-[24px] bg-[#e8f6fb] p-5 transition hover:bg-[#dcf0f8] md:px-7">
+          <Icon name="truck" className="h-8 w-8 shrink-0 text-[#0a7ea4]" />
+          <span className="min-w-0 flex-1 basis-52">
+            <span className="block font-semibold text-[#075e7a]">{STATUS_LABEL[o.status] ?? o.status}</span>
+            <span className="block truncate text-sm text-muted">{o.items.map((i) => i.name).join(", ")}</span>
+          </span>
+          <span className="text-sm font-semibold text-[#075e7a]">Track order ›</span>
+        </Link>
+      ))}
+
+      {inCart.length > 0 && (
+        <Shelf icon="cart" title="In your cart" more={<Link href="/cart" className="hover:underline">Open cart ›</Link>}>
+          <ul className="divide-y divide-line/70">
+            {inCart.map(({ item, product }) => (
+              <ProductRow key={item.sku} product={product} item={item} settings={settings} coupon={best} />
+            ))}
+          </ul>
+          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line/70 py-5">
+            <p className="text-lg">
+              Subtotal ({cart.count} {cart.count === 1 ? "item" : "items"}): <b>{formatPrice(inCart.reduce((n, { item, product }) => n + (product.variants.find((v) => v.sku === item.sku)?.price ?? item.price) * item.quantity, 0))}</b>
+            </p>
+            <Link href="/checkout" className="btn !h-11 bg-[#f4c430] text-[#1d1d1f] hover:bg-[#e6b41f]">
+              Proceed to buy
+            </Link>
+          </div>
+        </Shelf>
+      )}
+
+      {best && (
+        <button type="button" onClick={() => go("coupons")} className="flex w-full flex-wrap items-center gap-3 rounded-[24px] border border-dashed border-[#3a9a52] bg-[#effaf0] p-5 text-left md:px-7">
+          <DealTag tone="coupon" icon="tag">{best.code}</DealTag>
+          <span className="min-w-0 flex-1 basis-52 font-medium text-[#0b5a22]">{best.description}</span>
+          <span className="text-sm font-semibold text-[#0b5a22]">All coupons ›</span>
+        </button>
+      )}
+
+      {again.length > 0 && (
+        <Shelf icon="back" title="Buy it again">
+          <ul className="divide-y divide-line/70">
+            {again.map((p) => (
+              <ProductRow key={p.slug} product={p} settings={settings} note={`Bought ${orderDate(boughtAt.get(p.slug)!)}`} />
+            ))}
+          </ul>
+        </Shelf>
+      )}
+
+      {deals.length > 0 && (
+        <Shelf icon="flame" title="Deals for you" more={<Link href="/shop" className="hover:underline">See all ›</Link>}>
+          <ul className="divide-y divide-line/70">
+            {deals.map((p) => (
+              <ProductRow key={p.slug} product={p} settings={settings} />
+            ))}
+          </ul>
+        </Shelf>
+      )}
+    </div>
+  );
+}
+
+/** Every cancellation, return and question the customer has sent, newest first. */
+export function Requests({ orders, failed }: { orders: CustomerOrder[] | null; failed: string | null }) {
+  if (failed) return <Notice>{failed}</Notice>;
+  if (!orders) return <Skeleton />;
+  const list = orders.flatMap((o) => o.requests.map((r) => ({ ...r, order: o }))).sort((a, b) => b.at.localeCompare(a.at));
+  return (
+    <div className="space-y-4">
+      {!list.length && <p className={card}>No requests yet.</p>}
+      {list.map((r) => (
+        <div key={r.id} className={`${card} text-sm`}>
+          <div className="flex flex-wrap justify-between gap-3">
+            <p className="text-base font-semibold">
+              {REQUEST_LABEL[r.type]} · {r.order.orderNumber}
+            </p>
+            <span className="rounded-full bg-white px-3 py-1 text-xs font-medium">{REQUEST_STATUS[r.status] ?? r.status}</span>
+          </div>
+          <p className="mt-2 text-muted">{[orderDate(r.at), r.reason, r.message].filter(Boolean).join(" · ")}</p>
+          {r.reply && <p className="mt-3 rounded-xl bg-white p-3">Mirasha: {r.reply}</p>}
+          <Link href={`/account/orders/${r.order._id}`} className="mt-3 inline-block text-brand hover:underline">
+            View order ›
+          </Link>
+        </div>
+      ))}
+      <p className="text-sm text-muted">
+        To cancel or return something, open the order and choose what you need.{" "}
+        <Link href="/policies/returns" className="text-brand hover:underline">
+          Returns &amp; refunds policy ›
+        </Link>
+      </p>
+    </div>
+  );
+}
+
+const REVIEW_STATUS: Record<string, string> = { waiting: "Being checked", approved: "Published", hidden: "Not published" };
+
+export function MyReviews({ orders, products }: { orders: CustomerOrder[] | null; products: Product[] }) {
+  const [reviews, setReviews] = useState<{ slug: string; rating: number; title: string; text: string; status: string }[] | null>(null);
+  useEffect(() => {
+    getJSON<{ reviews: NonNullable<typeof reviews> }>("/account/reviews")
+      .then((r) => setReviews(r.reviews))
+      .catch(() => setReviews([]));
+  }, []);
+  if (!reviews) return <Skeleton />;
+  const name = (slug: string) => products.find((p) => p.slug === slug)?.name ?? slug;
+  const waiting = new Map((orders ?? []).filter((o) => o.status === "delivered").flatMap((o) => o.items.filter((i) => i.slug && !reviews.some((r) => r.slug === i.slug)).map((i) => [i.slug, { name: i.name, order: o._id }] as const)));
+  return (
+    <div className="space-y-4">
+      {[...waiting].map(([slug, w]) => (
+        <div key={slug} className="flex flex-wrap items-center justify-between gap-3 rounded-[28px] border border-line p-6">
+          <p>
+            How is your <span className="font-semibold">{w.name}</span>?
+          </p>
+          <Link href={`/account/orders/${w.order}`} className="btn btn-ghost !h-10">
+            Write a review
+          </Link>
+        </div>
+      ))}
+      {reviews.map((r) => (
+        <div key={r.slug} className={`${card} text-sm`}>
+          <div className="flex flex-wrap justify-between gap-3">
+            <p className="text-base font-semibold">
+              {name(r.slug)}{" "}
+              <span className="text-gold" aria-label={`${r.rating} out of 5 stars`}>
+                {"★".repeat(r.rating)}
+              </span>
+            </p>
+            <span className="rounded-full bg-white px-3 py-1 text-xs font-medium">{REVIEW_STATUS[r.status] ?? r.status}</span>
+          </div>
+          {r.title && <p className="mt-2 font-medium">{r.title}</p>}
+          <p className="mt-1 whitespace-pre-line text-muted">{r.text}</p>
+        </div>
+      ))}
+      {!reviews.length && !waiting.size && <p className={card}>No reviews yet. You can review a product once you&apos;ve bought it.</p>}
+    </div>
+  );
+}
+
+export function Help({ settings }: { settings: SiteSettings }) {
+  const links = [
+    { href: "/contact", label: "Contact us" },
+    { href: "/policies/shipping", label: "Shipping & delivery" },
+    { href: "/policies/returns", label: "Returns & refunds" },
+    { href: "/policies/privacy", label: "Privacy policy" },
+    { href: "/policies/terms", label: "Terms of use" },
+  ];
+  return (
+    <div className="grid gap-5 md:grid-cols-2">
+      <section className={card}>
+        <h2 className="font-semibold">Talk to us</h2>
+        <div className="mt-3 flex flex-col items-start gap-2 text-sm">
+          {settings.whatsappNumber && (
+            <a href={`https://wa.me/${settings.whatsappNumber}`} target="_blank" rel="noopener noreferrer" className="text-brand hover:underline">
+              WhatsApp ›
+            </a>
+          )}
+          {settings.supportPhone && (
+            <a href={`tel:${settings.supportPhone.replace(/\s/g, "")}`} className="text-brand hover:underline">
+              Call {settings.supportPhone}
+            </a>
+          )}
+          {settings.supportEmail && (
+            <a href={`mailto:${settings.supportEmail}`} className="break-all text-brand hover:underline">
+              {settings.supportEmail}
+            </a>
+          )}
+          {settings.supportHours && <p className="text-muted">{settings.supportHours}</p>}
+        </div>
+      </section>
+      <section className={card}>
+        <h2 className="font-semibold">Good to know</h2>
+        <div className="mt-3 flex flex-col items-start gap-2 text-sm">
+          {links.map((l) => (
+            <Link key={l.href} href={l.href} className="text-brand hover:underline">
+              {l.label} ›
+            </Link>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}

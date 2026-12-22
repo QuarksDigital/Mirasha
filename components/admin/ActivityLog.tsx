@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { getJSON } from "@/lib/client-api";
+import Notice from "@/components/ui/Notice";
+import { Expand } from "@/components/ui/Motion";
 
 interface Change {
   field: string;
@@ -103,7 +105,7 @@ export default function ActivityLog() {
         {data && <span className="self-center text-sm text-muted">{data.total} entries</span>}
       </div>
 
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <Notice>{error}</Notice>}
       {data?.logs.length === 0 && <p className="rounded-2xl border border-line/70 bg-white p-6 text-muted">No activity yet.</p>}
 
       <ol className="divide-y divide-line/60 overflow-hidden rounded-2xl border border-line/70 bg-white">
@@ -125,7 +127,7 @@ export default function ActivityLog() {
                   {open.has(l._id) ? "Hide" : "Show"} {n} change{n === 1 ? "" : "s"}
                 </button>
               )}
-              {open.has(l._id) && (
+              <Expand show={open.has(l._id)}>
                 <table className="mt-3 w-full table-fixed text-sm">
                   <thead>
                     <tr className="text-left text-xs text-muted">
@@ -144,7 +146,7 @@ export default function ActivityLog() {
                     ))}
                   </tbody>
                 </table>
-              )}
+              </Expand>
             </li>
           );
         })}

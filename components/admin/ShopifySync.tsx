@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { getJSON, postJSON, putJSON } from "@/lib/client-api";
+import Notice from "@/components/ui/Notice";
+import { ask } from "@/lib/feedback";
 
 type Row = {
   id: string;
@@ -17,6 +19,7 @@ type Compare = {
   lastPullError: string | null;
   instant: boolean;
   instantError: string | null;
+  ordersAutomatic?: boolean;
   missingScopes: string[];
   rows: Row[];
   onlyInShopify: { title: string; handle: string; status: string }[];
@@ -85,7 +88,7 @@ export default function ShopifySync() {
     setBusy(null);
   };
 
-  if (!data) return error ? <p className="text-red-700">{error}</p> : <p className="text-muted">Comparing with Shopify…</p>;
+  if (!data) return error ? <Notice>{error}</Notice> : <p className="text-muted">Comparing with Shopify…</p>;
 
   if (!data.configured)
     return (
@@ -107,28 +110,28 @@ export default function ShopifySync() {
 
   const push = (r: Row) =>
     act(r.id, async () => {
-      if (r.inShopify && !window.confirm(`Send “${r.name}” to Shopify? Its name, description, photos, prices and stock there are replaced with the website's.`)) return "Nothing sent.";
+      if (r.inShopify && !(await ask({ title: `Send “${r.name}” to Shopify?`, text: "Its name, description, photos, prices and stock there are replaced with the website's.", yes: "Send" }))) return "Nothing sent.";
       await postJSON(`/admin/shopify/products/${r.id}/push`, {});
       return `“${r.name}” was sent to Shopify.`;
     });
 
   const pushCoupon = (r: Row) =>
     act(r.id, async () => {
-      if (r.inShopify && !window.confirm(`Replace the rules of ${r.name} in Shopify with the website's?`)) return "Nothing sent.";
+      if (r.inShopify && !(await ask({ title: `Send ${r.name} to Shopify?`, text: "Its rules there are replaced with the website's.", yes: "Send" }))) return "Nothing sent.";
       await postJSON(`/admin/shopify/coupons/${r.id}/push`, {});
       return `${r.name} was sent to Shopify.`;
     });
 
   const pull = (r: Row) =>
     act(r.id, async () => {
-      if (!window.confirm(`Copy the prices and stock of “${r.name}” from Shopify to the website?`)) return "Nothing copied.";
+      if (!(await ask({ title: "Copy from Shopify?", text: `The website takes over Shopify's prices and stock for “${r.name}”.`, yes: "Copy" }))) return "Nothing copied.";
       await postJSON(`/admin/shopify/products/${r.id}/pull`, {});
       return `Prices and stock of “${r.name}” were copied from Shopify.`;
     });
 
   const toggle = () =>
     act("toggle", async () => {
-      if (!data.enabled && !window.confirm("Turn the sync on? The website's stock is then replaced with Shopify's, and product and coupon edits made here are sent to Shopify.")) return "The sync is still off.";
+      if (!data.enabled && !(await ask({ title: "Turn the sync on?", text: "The website's stock is then replaced with Shopify's, and product and coupon edits made here are sent to Shopify.", yes: "Turn on" }))) return "The sync is still off.";
       await putJSON("/admin/shopify/sync", { enabled: !data.enabled });
       return data.enabled ? "The sync is off." : "The sync is on. From now on, changes on either side reach the other.";
     });
@@ -143,8 +146,13 @@ export default function ShopifySync() {
               ? `Edits here go to Shopify when you save, and edits in Shopify ${data.instant ? "appear here within seconds" : "appear here within about 5 minutes"}${data.lastPullAt ? `, last checked ${new Date(data.lastPullAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}` : ""}.`
               : "Settle the differences below first, then turn it on."}
           </p>
-          {data.enabled && data.instantError && <p className="mt-1 text-sm text-red-700">Instant updates aren&apos;t on yet: {data.instantError}</p>}
-          {data.lastPullError && <p className="mt-1 text-sm text-red-700">Last check failed: {data.lastPullError}</p>}
+          {data.enabled && data.ordersAutomatic === false && (
+            <p className="mt-1 text-sm text-muted">
+              Orders arrive through the notifications set up by hand in Shopify. To have orders and tracking connect themselves, add <code>read_orders</code> and <code>read_fulfillments</code> to the Shopify app and approve them.
+            </p>
+          )}
+          {data.enabled && data.instantError && <Notice tone="warning" className="mt-2">Instant updates aren&apos;t on yet: {data.instantError}</Notice>}
+          {data.lastPullError && <Notice className="mt-2">Last check failed: {data.lastPullError}</Notice>}
         </div>
         {data.enabled && (
           <button type="button" disabled={busy !== null} onClick={() => act("stock", async () => `${(await postJSON<{ changed: number }>("/admin/shopify/pull", {})).changed} changes brought over.`)} className="btn btn-ghost !h-10">
@@ -157,8 +165,8 @@ export default function ShopifySync() {
       </div>
 
       <div aria-live="polite">
-        {error && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
-        {note && <p className="mt-4 text-sm text-brand">{note}</p>}
+        {error && <Notice className="mt-4">{error}</Notice>}
+        {note && <Notice tone={/^(Nothing|The sync is still off)/.test(note) ? "info" : "success"} className="mt-4">{note}</Notice>}
       </div>
 
       <h2 className="mt-8 text-lg font-semibold">Products</h2>
@@ -179,7 +187,7 @@ export default function ShopifySync() {
                 {busy === r.id ? "Working…" : r.inShopify ? "Use the website's" : "Add to Shopify"}
               </button>
             </div>
-            {r.error && <p className="mt-2 text-sm text-red-700">{r.error}</p>}
+            {r.error && <Notice className="mt-2">{r.error}</Notice>}
             {!r.inShopify && <p className="mt-2 text-sm text-muted">Not in Shopify, so customers can&apos;t pay for it.</p>}
             <Differences row={r} />
           </li>
@@ -214,7 +222,7 @@ export default function ShopifySync() {
                         {busy === r.id ? "Working…" : r.inShopify ? "Use the website's" : "Add to Shopify"}
                       </button>
                     </div>
-                    {r.error && <p className="mt-2 text-sm text-red-700">{r.error}</p>}
+                    {r.error && <Notice className="mt-2">{r.error}</Notice>}
                     {!r.inShopify && <p className="mt-2 text-sm text-muted">Not in Shopify, so it won&apos;t work at checkout.</p>}
                     <Differences row={r} />
                   </li>
