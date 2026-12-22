@@ -31,12 +31,12 @@ export default async function TrustedTrails() {
           />
         </div>
       ) : (
-        <div className="container-x">
+        <div className="container-x container-wide">
           <SectionHead eyebrow={<T k="home.trails.eyebrow" d="Trusted trails" />} title={<T k="home.trails.title" d="Real people. Real rituals." />} subtitle="Honest words from customers across India." />
         </div>
       )}
 
-      <div className="container-x mt-14 md:mt-16">
+      <div className="container-x container-wide mt-14 md:mt-16">
         <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {reviews.map((r, i) => (
             <figure key={r._id ?? i} data-reveal className="relative flex flex-col rounded-[28px] bg-bone p-7 md:p-9">

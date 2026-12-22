@@ -218,7 +218,7 @@ Changing `backend/src/data` does **not** change the live site. Those files only 
 
 - Colours: the tokens at the top of `mirasha/app/globals.css`. The whole site follows.
 - One section: find it in `components/home/` or the matching folder.
-- Page width: `container-x` in `globals.css` (1200 px). The account page is wider on purpose (`app/account/page.tsx`).
+- Page width: `container-x` in `globals.css` (1200 px). The home page sections and the footer add `container-wide` (up to 1600 px). The account page is wider on purpose (`app/account/page.tsx`).
 - Always look at it on a phone width too.
 
 ### Add a section to the home page

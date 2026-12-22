@@ -25,7 +25,8 @@ const smoothstep = (a: number, b: number, x: number) => {
  *
  * The first enabled frames compile the DOF shaders plus render-target variants of every scene
  * material (a few hundred ms). PillScene mounts this just after the reveal, while the bottle is
- * idle, so nothing stalls during the burst.
+ * idle, so nothing stalls during the burst. Those frames would show as a flash (the see-through light
+ * and shadow on the floor mix differently in the composer), so the normal picture is drawn over them.
  */
 export default function PelletFocus({ progress }: { progress: React.RefObject<number> }) {
   const dof = useRef<DepthOfFieldEffect>(null);
@@ -42,6 +43,16 @@ export default function PelletFocus({ progress }: { progress: React.RefObject<nu
     dof.current.cocMaterial.focusRange = THREE.MathUtils.lerp(6, 1.8, k);
     dof.current.bokehScale = k * 7;
   });
+  // Runs after the composer (priority 1), in the same frame. Priority 0 when it's off, or nothing would draw the scene.
+  useFrame(
+    ({ gl, scene, camera }) => {
+      if (!on || (progress.current ?? 0) > BLUR_START) return;
+      gl.setRenderTarget(null);
+      gl.clear();
+      gl.render(scene, camera);
+    },
+    on ? 2 : 0
+  );
   return (
     <EffectComposer enabled={on} multisampling={4}>
       <DepthOfField ref={dof} focusDistance={CAMERA_Z} focusRange={6} bokehScale={0} resolutionScale={0.5} />

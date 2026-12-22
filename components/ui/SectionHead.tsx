@@ -13,7 +13,7 @@ export default function SectionHead({
 }) {
   return (
     <div className={`mb-12 flex flex-col gap-6 md:mb-16 ${center ? "items-center text-center" : "md:flex-row md:items-end md:justify-between"}`}>
-      <div className={center ? "max-w-3xl" : "max-w-2xl"}>
+      <div className={center ? "max-w-3xl" : "max-w-4xl"}>
         {eyebrow && (
           <p data-reveal className="eyebrow mb-3">
             {eyebrow}
@@ -23,7 +23,7 @@ export default function SectionHead({
           {title}
         </h2>
         {subtitle && (
-          <p data-reveal className="mt-5 text-lg leading-relaxed text-muted md:text-xl">
+          <p data-reveal className="mt-5 max-w-3xl text-lg leading-relaxed text-muted md:text-xl">
             {subtitle}
           </p>
         )}

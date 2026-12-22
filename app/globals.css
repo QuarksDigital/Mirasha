@@ -96,6 +96,13 @@ html.lenis body {
     }
   }
 
+  /* Together with container-x: fills more of the screen, with some room left at the sides (home page, footer) */
+  @media (min-width: 1024px) {
+    .container-wide {
+      max-width: min(1600px, 92%);
+    }
+  }
+
   /* Product listings: 2 columns on phones, 3 from tablets; add lg:grid-cols-4 for 4 on desktop */
   .product-grid {
     display: grid;

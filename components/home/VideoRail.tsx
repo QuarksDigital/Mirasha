@@ -280,7 +280,7 @@ export default function VideoRail({
 
   return (
     <div ref={section}>
-      <div className="container-x mb-8 flex flex-col gap-6 md:mb-10 md:flex-row md:items-end md:justify-between">
+      <div className="container-x container-wide mb-8 flex flex-col gap-6 md:mb-10 md:flex-row md:items-end md:justify-between">
         <div className="max-w-2xl">{header}</div>
         {/* wraps on narrow phones so the action link and the arrows never push the page sideways */}
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-6 gap-y-3 md:flex-nowrap md:justify-end">
@@ -293,7 +293,7 @@ export default function VideoRail({
           )}
         </div>
       </div>
-      <div className="container-x">
+      <div className="container-x container-wide">
         <div
           ref={rail}
           className="grid snap-x snap-mandatory auto-cols-[calc((100%-12px)/2)] grid-flow-col gap-3 overflow-x-auto overscroll-x-contain [scrollbar-width:none] md:auto-cols-[calc((100%-32px)/3)] md:gap-4 lg:auto-cols-[calc((100%-80px)/5)] lg:gap-5 [&::-webkit-scrollbar]:hidden"

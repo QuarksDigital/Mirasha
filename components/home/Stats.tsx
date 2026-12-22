@@ -26,7 +26,7 @@ export default function Stats() {
       <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,transparent_30%,rgba(5,16,11,0.55)_100%)]" />
       <ImageSlotButton k="home.stats.background" label="Change background" />
 
-      <div className="container-x grid grid-cols-2 gap-y-14 lg:grid-cols-4">
+      <div className="container-x container-wide grid grid-cols-2 gap-y-14 lg:grid-cols-4">
         {STATS.map((s, i) => (
           <div key={i} data-reveal className="text-center">
             <T as="p" k={`home.stats.${i}.value`} d={s.value} className="headline text-4xl text-white [text-shadow:0_2px_24px_rgba(0,0,0,0.35)] md:text-6xl" />

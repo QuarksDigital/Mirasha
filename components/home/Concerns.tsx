@@ -9,13 +9,13 @@ const TINTS = ["bg-gold-soft", "bg-brand-soft", "bg-bone"];
 export default function Concerns({ categories }: { categories: Category[] }) {
   return (
     <Reveal as="section" id="concerns" className="scroll-mt-24 bg-bone py-24 md:py-36">
-      <div className="container-x">
+      <div className="container-x container-wide">
         <SectionHead
           eyebrow={<T k="home.concerns.eyebrow" d="Shop by concern" />}
           title={<T k="home.concerns.title" d="What does your body need?" />}
           subtitle={<T k="home.concerns.subtitle" d="Formulations grouped by what they support, so you can find the right one quickly." />}
         />
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {categories.map((c, i) => (
             <Link
               key={c.slug}

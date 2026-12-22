@@ -12,7 +12,7 @@ export default function Spotlight({ product }: { product?: Product }) {
   const v = product.variants[0];
   return (
     <Reveal as="section" className="py-24 md:py-36">
-      <div className="container-x">
+      <div className="container-x container-wide">
         <div className="relative grid items-center gap-10 overflow-hidden rounded-[36px] bg-bone p-6 md:p-10 lg:grid-cols-2 lg:gap-16 lg:p-14">
           {product._id && <EditButton target={{ resource: "products", id: product._id }} label="Edit product" className="absolute right-5 top-5" />}
           <div className="lg:pl-4">
@@ -34,8 +34,8 @@ export default function Spotlight({ product }: { product?: Product }) {
               </Link>
             </div>
           </div>
-          <div data-reveal className="relative aspect-[5/6] overflow-hidden rounded-[28px] bg-white">
-            <Image src={product.images[0]} unoptimized={isUploaded(product.images[0])} alt={product.name} fill sizes="(min-width: 1024px) 560px, 100vw" className="object-contain p-8 md:p-12" />
+          <div data-reveal className="relative aspect-[5/6] overflow-hidden min-[1400px]:aspect-[5/4] rounded-[28px] bg-white">
+            <Image src={product.images[0]} unoptimized={isUploaded(product.images[0])} alt={product.name} fill sizes="(min-width: 1024px) 45vw, 100vw" className="object-contain p-8 md:p-12" />
           </div>
         </div>
       </div>

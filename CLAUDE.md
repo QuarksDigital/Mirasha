@@ -25,7 +25,7 @@ Next.js 16 (App Router, Cache Components), React 19, TypeScript, Tailwind 4, GSA
 - Messages: `toast.success/error/warning/info` and `ask()` from `lib/feedback.ts`, or `<Notice>` inside a page. Never `alert()` or `confirm()`. Green worked, red failed, amber needs care, blue is information.
 - Anything that opens or closes goes in `<Presence>` with `<Pop>`, `<Fade>` or `<Expand>` (`components/ui/Motion.tsx`), so it grows out of the button that opened it.
 - Icons come from `components/ui/Icon.tsx`: single colour line icons, no emoji. Badges use `components/product/DealTag.tsx`.
-- Colours are the tokens at the top of `app/globals.css` (`bg-brand`, `text-gold`, `border-line`, `bg-bone`...). Page width: `container-x`.
+- Colours are the tokens at the top of `app/globals.css` (`bg-brand`, `text-gold`, `border-line`, `bg-bone`...). Page width: `container-x`, plus `container-wide` where a section should be wider (home page, footer).
 - Text on marketing pages goes through `<T k="page.section.name" d="Default text" />` so admins can edit it on the page. Never rename an existing `k`: the saved text would be lost.
 - Searching waits 1.5 seconds after the last key (`lib/debounce.ts`); Enter searches at once.
 - Dates are shown in Indian time: pass `timeZone: "Asia/Kolkata"`.

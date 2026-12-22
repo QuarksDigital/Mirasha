@@ -9,7 +9,7 @@ const ITEMS = [
 export default function TrustBar() {
   return (
     <section className="border-b border-line/60">
-      <div className="container-x grid grid-cols-2 gap-y-8 py-10 md:grid-cols-4">
+      <div className="container-x container-wide grid grid-cols-2 gap-y-8 py-10 md:grid-cols-4">
         {ITEMS.map((item, i) => (
           <div key={i} className="text-center">
             <T as="p" k={`home.trust.${i}.title`} d={item.title} className="text-[15px] font-semibold" />

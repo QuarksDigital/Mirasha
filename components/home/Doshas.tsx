@@ -45,7 +45,7 @@ const DOSHAS = [
 export default function Doshas() {
   return (
     <Reveal as="section" id="doshas" className="scroll-mt-24 py-24 md:py-36">
-      <div className="container-x">
+      <div className="container-x container-wide">
         <SectionHead
           center
           eyebrow={<T k="home.doshas.eyebrow" d="The three doshas" />}

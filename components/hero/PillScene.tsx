@@ -886,6 +886,9 @@ export default function PillScene({ progress, onPillClick, active, onReady }: Sc
       style={{ opacity: visible ? 1 : 0 }}
       frameloop={active && compiled && labelled ? "always" : "never"}
       dpr={LOW_POWER ? [1, 1.5] : [1, 1.75]}
+      // The depth of field (PelletFocus, not on phones) switches tone mapping off when it loads. Without it from the
+      // start, the bottle doesn't change colour at that moment.
+      flat={!LOW_POWER}
       // PCFSoft, the default, is swapped for this one at the first drawing, and then every shader is prepared twice
       shadows={{ type: THREE.PCFShadowMap }}
       camera={{ position: [0, 0, CAMERA_Z], fov: FOV, near: 0.1, far: 60 }}

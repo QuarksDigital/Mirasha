@@ -25,7 +25,7 @@ const STEPS = [
 export default function Process() {
   return (
     <Reveal as="section" id="process" className="scroll-mt-24 py-24 md:py-36">
-      <div className="container-x">
+      <div className="container-x container-wide">
         <SectionHead
           center
           eyebrow={<T k="home.process.eyebrow" d="Our promise" />}

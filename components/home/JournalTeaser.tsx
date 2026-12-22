@@ -12,7 +12,7 @@ export default async function JournalTeaser() {
   if (posts.length === 0) return null;
   return (
     <Reveal as="section" className="py-24 md:py-36">
-      <div className="container-x">
+      <div className="container-x container-wide">
         <SectionHead
           eyebrow={<T k="home.journal.eyebrow" d="The journal" />}
           title={<T k="home.journal.title" d="Learn what's inside." />}
@@ -26,7 +26,7 @@ export default async function JournalTeaser() {
         <div className="grid gap-x-6 gap-y-12 md:grid-cols-3">
           {posts.map((p) => (
             <Link key={p.slug} href={`/blog/${p.slug}`} data-reveal className="group block">
-              <div className="relative aspect-[5/6] overflow-hidden rounded-[28px] bg-bone">
+              <div className="relative aspect-[5/6] overflow-hidden min-[1400px]:aspect-square rounded-[28px] bg-bone">
                 <Image src={p.cover} unoptimized={isUploaded(p.cover)} alt="" fill sizes="(min-width: 768px) 33vw, 100vw" className="object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
                 {p._id && <EditButton target={{ resource: "posts", id: p._id }} label="Edit article" />}
                 <span className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-xs font-medium backdrop-blur">{p.category}</span>

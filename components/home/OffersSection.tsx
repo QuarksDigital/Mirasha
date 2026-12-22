@@ -13,7 +13,7 @@ export default async function OffersSection() {
 
   return (
     <Reveal as="section" id="offers" className="scroll-mt-24 py-24 md:py-36">
-      <div className="container-x">
+      <div className="container-x container-wide">
         <SectionHead
           eyebrow={<T k="home.offers.eyebrow" d="Offers" />}
           title={<T k="home.offers.title" d="More wellness, for less." />}

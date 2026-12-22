@@ -45,7 +45,7 @@ export default async function Footer() {
 
   return (
     <footer className="bg-brand text-[13px] text-white/65">
-      <div className="container-x py-16">
+      <div className="container-x container-wide py-16">
         <div className="grid gap-10 sm:grid-cols-2 md:grid-cols-[1.5fr_1fr_1fr_1fr_1.2fr]">
           <div>
             <span className="text-[#c9a45c]">

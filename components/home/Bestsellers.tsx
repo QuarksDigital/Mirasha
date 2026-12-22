@@ -8,7 +8,7 @@ import type { Product } from "@/lib/types";
 export default function Bestsellers({ products }: { products: Product[] }) {
   return (
     <Reveal as="section" className="py-24 md:py-36">
-      <div className="container-x">
+      <div className="container-x container-wide">
         <SectionHead
           eyebrow={<T k="home.bestsellers.eyebrow" d="Bestsellers" />}
           title={<T k="home.bestsellers.title" d="The ones people reorder." />}
