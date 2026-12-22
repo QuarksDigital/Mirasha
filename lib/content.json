@@ -11,7 +11,10 @@
     "shippingFee": 49,
     "dispatchNote": "",
     "deliveryNote": "",
-    "returnNote": ""
+    "returnNote": "",
+    "returnWindow": "",
+    "damageWindow": "",
+    "refundTime": ""
   },
   "offers": [
     {
