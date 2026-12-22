@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { deleteJSON, getJSON, postJSON, putJSON } from "@/lib/client-api";
+import { deleteJSON, getJSON, postJSON, putJSON, shopifyWarning, stockOf, type ShopifyResult } from "@/lib/client-api";
 import { formatPrice } from "@/lib/format";
 import type { Field, ResourceConfig } from "./schemas";
 
@@ -48,8 +48,9 @@ function fromForm(fields: Field[], values: Record<string, unknown>) {
 export default function ResourceManager({ config, extraActions }: { config: ResourceConfig; extraActions?: React.ReactNode }) {
   const [items, setItems] = useState<Doc[] | null>(null);
   const [q, setQ] = useState("");
-  const [editing, setEditing] = useState<{ id: string | null; values: Record<string, unknown> } | null>(null);
+  const [editing, setEditing] = useState<{ id: string | null; original?: Doc; values: Record<string, unknown> } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [warning, setWarning] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
@@ -73,7 +74,7 @@ export default function ResourceManager({ config, extraActions }: { config: Reso
   const open = (doc?: Doc) => {
     setError(null);
     const base = doc ?? (config.defaults as Doc);
-    setEditing({ id: doc?._id ?? null, values: Object.fromEntries(config.fields.map((f) => [f.name, toFormValue(f, base[f.name])])) });
+    setEditing({ id: doc?._id ?? null, original: doc, values: Object.fromEntries(config.fields.map((f) => [f.name, toFormValue(f, base[f.name])])) });
   };
 
   async function save() {
@@ -82,8 +83,11 @@ export default function ResourceManager({ config, extraActions }: { config: Reso
     setError(null);
     try {
       const body = { ...(editing.id ? {} : config.defaults), ...fromForm(config.fields, editing.values) };
-      if (editing.id) await putJSON(`/admin/${config.key}/${editing.id}`, body);
-      else await postJSON(`/admin/${config.key}`, body);
+      const stock = config.key === "products" ? stockOf(editing.original) : {};
+      const saved = editing.id
+        ? await putJSON<ShopifyResult>(`/admin/${config.key}/${editing.id}`, { ...body, ...stock })
+        : await postJSON<ShopifyResult>(`/admin/${config.key}`, body);
+      setWarning(shopifyWarning(saved));
       setEditing(null);
       await load();
     } catch (e) {
@@ -97,7 +101,7 @@ export default function ResourceManager({ config, extraActions }: { config: Reso
     const label = String(doc.name ?? doc.title ?? doc.code ?? doc.url ?? "this item");
     if (!window.confirm(`Delete “${label}”? This can't be undone.`)) return;
     try {
-      await deleteJSON(`/admin/${config.key}/${doc._id}`);
+      setWarning(shopifyWarning(await deleteJSON<ShopifyResult>(`/admin/${config.key}/${doc._id}`)));
       await load();
     } catch (e) {
       setError((e as Error).message);
@@ -117,6 +121,7 @@ export default function ResourceManager({ config, extraActions }: { config: Reso
           </button>
         </div>
       </div>
+      {warning && !editing && <p role="status" className="mt-4 rounded-xl bg-gold-soft p-3 text-sm">{warning}</p>}
       {error && !editing && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
 
       <div className="mt-5 overflow-x-auto rounded-2xl border border-line/70 bg-white">

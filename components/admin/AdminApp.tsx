@@ -7,6 +7,7 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import Logo from "@/components/layout/Logo";
 import ResourceManager from "./ResourceManager";
 import ActivityLog from "./ActivityLog";
+import ShopifySync from "./ShopifySync";
 import { RESOURCES } from "./schemas";
 import { Assistant, Customers, Dashboard, Orders, Settings, Subscribers, syncCatalogue } from "./AdminSections";
 
@@ -14,6 +15,7 @@ const TABS = [
   { id: "dashboard", label: "Dashboard" },
   { id: "orders", label: "Orders" },
   { id: "products", label: "Products" },
+  { id: "shopify", label: "Shopify sync" },
   { id: "offers", label: "Offers" },
   { id: "coupons", label: "Coupons" },
   { id: "posts", label: "Journal" },
@@ -90,6 +92,7 @@ export default function AdminApp() {
   else if (tab === "subscribers") body = <Subscribers />;
   else if (tab === "assistant") body = <Assistant />;
   else if (tab === "settings") body = <Settings />;
+  else if (tab === "shopify") body = <ShopifySync />;
   else if (tab === "activity") body = <ActivityLog />;
   else body = <ResourceManager key={tab} config={RESOURCES[tab]} extraActions={tab === "products" ? <SyncButton /> : undefined} />;
 

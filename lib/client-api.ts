@@ -27,6 +27,15 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   return (data ?? {}) as T;
 }
 
+/** What the API reports about a product change that was also sent to Shopify. */
+export type ShopifyResult = { shopify?: { ok: boolean; error?: string } };
+export const shopifyWarning = (r: ShopifyResult) =>
+  r.shopify && !r.shopify.ok ? `Saved on the website, but Shopify hasn't got this change yet. ${r.shopify.error ?? ""} It will be tried again every few minutes.` : null;
+
+/** Stock per SKU as the editor loaded it, so an unrelated edit can't overwrite newer stock. */
+export const stockOf = (doc: Record<string, unknown> | null | undefined) =>
+  Array.isArray(doc?.variants) ? { baseStock: Object.fromEntries((doc.variants as { sku: string; stock: number }[]).map((v) => [v.sku, v.stock])) } : {};
+
 export const getJSON = <T>(path: string) => request<T>("GET", path);
 export const postJSON = <T>(path: string, body: unknown) => request<T>("POST", path, body);
 export const putJSON = <T>(path: string, body: unknown) => request<T>("PUT", path, body);
