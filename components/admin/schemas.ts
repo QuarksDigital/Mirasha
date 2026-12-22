@@ -101,7 +101,7 @@ export const RESOURCES: Record<string, ResourceConfig> = {
       { name: "type", label: "Type", type: "select", options: ["percent", "flat"], required: true },
       { name: "value", label: "Value (% or ₹)", type: "number", required: true },
       { name: "minOrder", label: "Minimum order (₹)", type: "number" },
-      { name: "minItems", label: "Minimum items", type: "number" },
+      { name: "minItems", label: "Minimum items", type: "number", help: "Shopify allows a minimum order or minimum items, not both" },
       { name: "firstOrderOnly", label: "First order only", type: "boolean" },
       { name: "active", label: "Live", type: "boolean" },
     ],

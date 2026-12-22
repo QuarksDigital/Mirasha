@@ -6,7 +6,6 @@ import { getJSON, postJSON, putJSON } from "@/lib/client-api";
 type Row = {
   id: string;
   name: string;
-  slug: string;
   error: string | null;
   inShopify: boolean;
   differences: { what: string; website: string | number; shopify: string | number }[];
@@ -19,7 +18,34 @@ type Compare = {
   missingScopes: string[];
   rows: Row[];
   onlyInShopify: { title: string; handle: string; status: string }[];
+  coupons: { allowed: boolean; rows: Row[]; onlyInShopify: string[] } | null;
 };
+
+function Differences({ row }: { row: Row }) {
+  if (!row.differences.length) return null;
+  return (
+    <div className="mt-3 overflow-x-auto">
+      <table className="w-full min-w-[420px] text-left text-sm">
+        <thead className="text-xs text-muted">
+          <tr>
+            <th className="py-1 pr-4 font-medium">Difference</th>
+            <th className="py-1 pr-4 font-medium">Website</th>
+            <th className="py-1 font-medium">Shopify</th>
+          </tr>
+        </thead>
+        <tbody>
+          {row.differences.map((d) => (
+            <tr key={d.what} className="border-t border-line/60">
+              <td className="py-1.5 pr-4 text-muted">{d.what}</td>
+              <td className="py-1.5 pr-4">{d.website}</td>
+              <td className="py-1.5">{d.shopify}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 /** Compares the website's products with the Shopify store, fixes differences, and switches the sync on. */
 export default function ShopifySync() {
@@ -73,13 +99,22 @@ export default function ShopifySync() {
       </p>
     );
 
-  const different = data.rows.filter((r) => !r.inShopify || r.differences.length || r.error);
+  const differs = (r: Row) => !r.inShopify || r.differences.length > 0 || r.error;
+  const different = data.rows.filter(differs);
+  const coupons = data.coupons?.rows.filter(differs) ?? [];
 
   const push = (r: Row) =>
     act(r.id, async () => {
       if (r.inShopify && !window.confirm(`Send “${r.name}” to Shopify? Its name, description, photos, prices and stock there are replaced with the website's.`)) return "Nothing sent.";
       await postJSON(`/admin/shopify/products/${r.id}/push`, {});
       return `“${r.name}” was sent to Shopify.`;
+    });
+
+  const pushCoupon = (r: Row) =>
+    act(r.id, async () => {
+      if (r.inShopify && !window.confirm(`Replace the rules of ${r.name} in Shopify with the website's?`)) return "Nothing sent.";
+      await postJSON(`/admin/shopify/coupons/${r.id}/push`, {});
+      return `${r.name} was sent to Shopify.`;
     });
 
   const pull = (r: Row) =>
@@ -91,7 +126,7 @@ export default function ShopifySync() {
 
   const toggle = () =>
     act("toggle", async () => {
-      if (!data.enabled && !window.confirm("Turn the sync on? The website's stock is then replaced with Shopify's, and product edits made here are sent to Shopify.")) return "The sync is still off.";
+      if (!data.enabled && !window.confirm("Turn the sync on? The website's stock is then replaced with Shopify's, and product and coupon edits made here are sent to Shopify.")) return "The sync is still off.";
       await putJSON("/admin/shopify/sync", { enabled: !data.enabled });
       return data.enabled ? "The sync is off." : "The sync is on. Stock is being copied from Shopify now.";
     });
@@ -103,7 +138,7 @@ export default function ShopifySync() {
           <p className="font-medium">Sync is {data.enabled ? "on" : "off"}</p>
           <p className="mt-1 text-sm text-muted">
             {data.enabled
-              ? `Product edits go to Shopify when you save. Stock comes back from Shopify${data.lastPullAt ? `, last checked ${new Date(data.lastPullAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}` : ""}.`
+              ? `Product and coupon edits go to Shopify when you save. Stock comes back from Shopify${data.lastPullAt ? `, last checked ${new Date(data.lastPullAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}` : ""}.`
               : "Settle the differences below first, then turn it on."}
           </p>
           {data.lastPullError && <p className="mt-1 text-sm text-red-700">Last stock check failed: {data.lastPullError}</p>}
@@ -123,7 +158,8 @@ export default function ShopifySync() {
         {note && <p className="mt-4 text-sm text-brand">{note}</p>}
       </div>
 
-      <p className="mt-6 text-sm text-muted">
+      <h2 className="mt-8 text-lg font-semibold">Products</h2>
+      <p className="mt-1 text-sm text-muted">
         {different.length ? `${different.length} of ${data.rows.length} products differ.` : `All ${data.rows.length} products match.`}
       </p>
       <ul className="mt-3 space-y-3">
@@ -142,28 +178,7 @@ export default function ShopifySync() {
             </div>
             {r.error && <p className="mt-2 text-sm text-red-700">{r.error}</p>}
             {!r.inShopify && <p className="mt-2 text-sm text-muted">Not in Shopify, so customers can&apos;t pay for it.</p>}
-            {r.differences.length > 0 && (
-              <div className="mt-3 overflow-x-auto">
-                <table className="w-full min-w-[420px] text-left text-sm">
-                  <thead className="text-xs text-muted">
-                    <tr>
-                      <th className="py-1 pr-4 font-medium">Difference</th>
-                      <th className="py-1 pr-4 font-medium">Website</th>
-                      <th className="py-1 font-medium">Shopify</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {r.differences.map((d) => (
-                      <tr key={d.what} className="border-t border-line/60">
-                        <td className="py-1.5 pr-4 text-muted">{d.what}</td>
-                        <td className="py-1.5 pr-4">{d.website}</td>
-                        <td className="py-1.5">{d.shopify}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+            <Differences row={r} />
           </li>
         ))}
       </ul>
@@ -173,6 +188,39 @@ export default function ShopifySync() {
           <p className="font-medium">Only in Shopify</p>
           <p className="mt-1 text-sm text-muted">These aren&apos;t on the website, and the sync leaves them alone: {data.onlyInShopify.map((p) => p.title).join(", ")}.</p>
         </div>
+      )}
+
+      {data.coupons && (
+        <>
+          <h2 className="mt-10 text-lg font-semibold">Coupons</h2>
+          {!data.coupons.allowed ? (
+            <p className="mt-3 max-w-xl rounded-2xl border border-line/70 bg-white p-5 text-sm leading-relaxed">
+              Coupons aren&apos;t syncing yet, because the Shopify app needs one more permission: <code>write_discounts</code>. Add it to the app, release a new version, and approve it on the store.
+            </p>
+          ) : (
+            <>
+              <p className="mt-1 text-sm text-muted">
+                {coupons.length ? `${coupons.length} of ${data.coupons.rows.length} coupons differ.` : `All ${data.coupons.rows.length} coupons match.`}
+              </p>
+              <ul className="mt-3 space-y-3">
+                {coupons.map((r) => (
+                  <li key={r.id} className="rounded-2xl border border-line/70 bg-white p-5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="mr-auto font-medium">{r.name}</p>
+                      <button type="button" disabled={busy !== null} onClick={() => pushCoupon(r)} className="btn btn-brand !h-9 !px-4 text-sm">
+                        {busy === r.id ? "Working…" : r.inShopify ? "Use the website's" : "Add to Shopify"}
+                      </button>
+                    </div>
+                    {r.error && <p className="mt-2 text-sm text-red-700">{r.error}</p>}
+                    {!r.inShopify && <p className="mt-2 text-sm text-muted">Not in Shopify, so it won&apos;t work at checkout.</p>}
+                    <Differences row={r} />
+                  </li>
+                ))}
+              </ul>
+              {data.coupons.onlyInShopify.length > 0 && <p className="mt-4 text-sm text-muted">Only in Shopify, left alone: {data.coupons.onlyInShopify.join(", ")}.</p>}
+            </>
+          )}
+        </>
       )}
     </div>
   );
