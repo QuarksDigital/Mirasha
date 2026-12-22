@@ -15,6 +15,8 @@ type Compare = {
   enabled: boolean;
   lastPullAt: string | null;
   lastPullError: string | null;
+  instant: boolean;
+  instantError: string | null;
   missingScopes: string[];
   rows: Row[];
   onlyInShopify: { title: string; handle: string; status: string }[];
@@ -128,7 +130,7 @@ export default function ShopifySync() {
     act("toggle", async () => {
       if (!data.enabled && !window.confirm("Turn the sync on? The website's stock is then replaced with Shopify's, and product and coupon edits made here are sent to Shopify.")) return "The sync is still off.";
       await putJSON("/admin/shopify/sync", { enabled: !data.enabled });
-      return data.enabled ? "The sync is off." : "The sync is on. Stock is being copied from Shopify now.";
+      return data.enabled ? "The sync is off." : "The sync is on. From now on, changes on either side reach the other.";
     });
 
   return (
@@ -138,14 +140,15 @@ export default function ShopifySync() {
           <p className="font-medium">Sync is {data.enabled ? "on" : "off"}</p>
           <p className="mt-1 text-sm text-muted">
             {data.enabled
-              ? `Product and coupon edits go to Shopify when you save. Stock comes back from Shopify${data.lastPullAt ? `, last checked ${new Date(data.lastPullAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}` : ""}.`
+              ? `Edits here go to Shopify when you save, and edits in Shopify ${data.instant ? "appear here within seconds" : "appear here within about 5 minutes"}${data.lastPullAt ? `, last checked ${new Date(data.lastPullAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}` : ""}.`
               : "Settle the differences below first, then turn it on."}
           </p>
-          {data.lastPullError && <p className="mt-1 text-sm text-red-700">Last stock check failed: {data.lastPullError}</p>}
+          {data.enabled && data.instantError && <p className="mt-1 text-sm text-red-700">Instant updates aren&apos;t on yet: {data.instantError}</p>}
+          {data.lastPullError && <p className="mt-1 text-sm text-red-700">Last check failed: {data.lastPullError}</p>}
         </div>
         {data.enabled && (
-          <button type="button" disabled={busy !== null} onClick={() => act("stock", async () => `${(await postJSON<{ changed: number }>("/admin/shopify/pull-stock", {})).changed} stock numbers updated.`)} className="btn btn-ghost !h-10">
-            Update stock now
+          <button type="button" disabled={busy !== null} onClick={() => act("stock", async () => `${(await postJSON<{ changed: number }>("/admin/shopify/pull", {})).changed} changes brought over.`)} className="btn btn-ghost !h-10">
+            Check now
           </button>
         )}
         <button type="button" disabled={busy !== null} onClick={toggle} className={`btn !h-10 ${data.enabled ? "btn-ghost" : "btn-brand"}`}>
@@ -186,7 +189,7 @@ export default function ShopifySync() {
       {data.onlyInShopify.length > 0 && (
         <div className="mt-8">
           <p className="font-medium">Only in Shopify</p>
-          <p className="mt-1 text-sm text-muted">These aren&apos;t on the website, and the sync leaves them alone: {data.onlyInShopify.map((p) => p.title).join(", ")}.</p>
+          <p className="mt-1 text-sm text-muted">These were in Shopify before the sync and aren&apos;t on the website. New products added there from now on appear here by themselves, hidden until you complete them: {data.onlyInShopify.map((p) => p.title).join(", ")}.</p>
         </div>
       )}
 

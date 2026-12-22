@@ -44,13 +44,25 @@ function fallbackProducts({ category, bestseller, featured, combos, limit }: Rec
   return limit ? items.slice(0, Number(limit)) : items;
 }
 
+const BLANK: Partial<Product> = {
+  tagline: "", brand: "Mirasha", category: "", form: "", description: "", benefits: [], keyIngredients: [], doshas: [], dosage: "", howToUse: "",
+  precautions: [], tags: [], certifications: [], shelfLife: "", storage: "", manufacturer: "", countryOfOrigin: "India", ayushLicense: "",
+  gstRate: 18, currency: "INR", rating: 0, reviewCount: 0, isFeatured: false, isBestseller: false, faq: [],
+};
+
+/** Products added in the admin panel or in Shopify can lack fields; a page must never break on that. */
+function complete(p: Product): Product {
+  const given = Object.fromEntries(Object.entries(p).filter(([, v]) => v !== null && v !== undefined));
+  return { ...BLANK, ...given, images: p.images?.length ? p.images : ["/brand/no-photo.svg"] } as Product;
+}
+
 export async function getProducts(params: Record<string, string> = {}): Promise<Product[]> {
   "use cache";
   cacheTag(CMS_TAG);
   cacheLife("minutes");
   const qs = new URLSearchParams(params).toString();
   const res = await get<{ products: Product[] }>(`/products${qs ? `?${qs}` : ""}`);
-  return res.ok ? res.data.products : fallbackProducts(params);
+  return res.ok ? res.data.products.map(complete) : fallbackProducts(params);
 }
 
 export async function getProduct(slug: string): Promise<{ product: Product; related: Product[] } | null> {
@@ -58,7 +70,7 @@ export async function getProduct(slug: string): Promise<{ product: Product; rela
   cacheTag(CMS_TAG);
   cacheLife("minutes");
   const res = await get<{ product: Product; related: Product[] }>(`/products/${encodeURIComponent(slug)}`);
-  if (res.ok) return res.data;
+  if (res.ok) return { product: complete(res.data.product), related: res.data.related.map(complete) };
   const product = fallback.products.find((p) => p.slug === slug);
   if (!product) return null;
   const related = fallbackProducts({ category: product.category }).filter((p) => p.slug !== slug).slice(0, 4);

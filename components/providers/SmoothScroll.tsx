@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { Suspense, useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { ReactLenis, useLenis, type LenisRef } from "lenis/react";
 import gsap from "gsap";
@@ -39,7 +39,10 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
 
   return (
     <ReactLenis root ref={lenisRef} options={{ autoRaf: false, lerp: 0.09, virtualScroll: runScrollGuard }}>
-      <ScrollSync />
+      {/* Suspense: the URL is unknown while a product page is being prerendered */}
+      <Suspense>
+        <ScrollSync />
+      </Suspense>
       {children}
     </ReactLenis>
   );

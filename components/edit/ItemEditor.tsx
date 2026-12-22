@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { deleteJSON, getJSON, postJSON, putJSON, shopifyWarning, stockOf, type ShopifyResult } from "@/lib/client-api";
+import { deleteJSON, getJSON, postJSON, putJSON, shopifyWarning, variantsOf, type ShopifyResult } from "@/lib/client-api";
 import { uploadFile } from "@/lib/upload";
 import { RESOURCES, type Field } from "@/components/admin/schemas";
 
@@ -85,7 +85,7 @@ export default function ItemEditor({ target, onClose, onSaved }: { target: EditT
       if (target.id) {
         // send only what changed, so the activity log shows exactly that
         const changed = Object.fromEntries(Object.entries(form).filter(([k, v]) => !["_id", "createdAt", "updatedAt"].includes(k) && JSON.stringify(v) !== JSON.stringify(original?.[k])));
-        const stock = target.resource === "products" ? stockOf(original) : {};
+        const stock = target.resource === "products" ? variantsOf(original) : {};
         if (Object.keys(changed).length) warning = shopifyWarning(await putJSON<ShopifyResult>(`/admin/${target.resource}/${target.id}`, { ...changed, ...stock }));
       } else {
         warning = shopifyWarning(await postJSON<ShopifyResult>(`/admin/${target.resource}`, form));

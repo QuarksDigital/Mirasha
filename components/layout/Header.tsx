@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Logo from "./Logo";
@@ -14,16 +14,24 @@ const NAV = [
   { href: "/#trusted-trails", label: "Reviews" },
 ];
 
+/** Runs `onNavigate` whenever the page changes. Kept apart so the header itself never waits for the URL. */
+function OnNavigate({ onNavigate }: { onNavigate: () => void }) {
+  const pathname = usePathname();
+  useEffect(onNavigate, [pathname, onNavigate]);
+  return null;
+}
+
 export default function Header({ shopifyUrl, marquee }: { shopifyUrl?: string; marquee?: React.ReactNode }) {
   const { count, open, ready } = useCart();
   const { user } = useAuth();
-  const pathname = usePathname();
-  // Remember which page the menu was opened on so navigating closes it.
-  const [menuPath, setMenuPath] = useState<string | null>(null);
-  const menuOpen = menuPath === pathname;
+  const [menuOpen, setMenuOpen] = useState(false);
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
 
   return (
     <header className="site-header fixed inset-x-0 top-0 z-50 border-b border-black/5 bg-white/80 text-ink backdrop-blur-xl backdrop-saturate-150 touch-solid">
+      <Suspense>
+        <OnNavigate onNavigate={closeMenu} />
+      </Suspense>
       <div className="container-x flex h-14 items-center justify-between">
         <Link href="/" aria-label="Mirasha home">
           <Logo />
@@ -71,7 +79,7 @@ export default function Header({ shopifyUrl, marquee }: { shopifyUrl?: string; m
           </button>
           <button
             type="button"
-            onClick={() => setMenuPath(menuOpen ? null : pathname)}
+            onClick={() => setMenuOpen(!menuOpen)}
             className="flex h-10 w-10 items-center justify-center rounded-full md:hidden"
             aria-expanded={menuOpen}
             aria-label="Toggle menu"

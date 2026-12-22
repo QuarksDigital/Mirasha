@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { deleteJSON, getJSON, postJSON, putJSON, shopifyWarning, stockOf, type ShopifyResult } from "@/lib/client-api";
+import { deleteJSON, getJSON, postJSON, putJSON, shopifyWarning, variantsOf, type ShopifyResult } from "@/lib/client-api";
 import { formatPrice } from "@/lib/format";
 import type { Field, ResourceConfig } from "./schemas";
 
@@ -82,8 +82,15 @@ export default function ResourceManager({ config, extraActions }: { config: Reso
     setSaving(true);
     setError(null);
     try {
-      const body = { ...(editing.id ? {} : config.defaults), ...fromForm(config.fields, editing.values) };
-      const stock = config.key === "products" ? stockOf(editing.original) : {};
+      let body: Record<string, unknown> = { ...(editing.id ? {} : config.defaults), ...fromForm(config.fields, editing.values) };
+      if (editing.original) {
+        // send only what was edited, so newer changes from Shopify or another admin survive
+        const opened = fromForm(config.fields, Object.fromEntries(config.fields.map((f) => [f.name, toFormValue(f, editing.original![f.name])])));
+        body = Object.fromEntries(Object.entries(body).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(opened[k])));
+        // fields that were emptied still have to be sent
+        for (const k of Object.keys(opened)) if (!(k in body) && opened[k] !== undefined && fromForm(config.fields, editing.values)[k] === undefined) body[k] = null;
+      }
+      const stock = config.key === "products" ? variantsOf(editing.original) : {};
       const saved = editing.id
         ? await putJSON<ShopifyResult>(`/admin/${config.key}/${editing.id}`, { ...body, ...stock })
         : await postJSON<ShopifyResult>(`/admin/${config.key}`, body);

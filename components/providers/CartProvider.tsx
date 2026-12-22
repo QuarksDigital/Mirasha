@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import type { CartItem } from "@/lib/types";
 import { useAuth } from "./AuthProvider";
 
@@ -32,7 +32,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const { user, loading } = useAuth();
   const router = useRouter();
-  const pathname = usePathname();
 
   // Hydrate from localStorage after mount (not during render) to avoid an SSR mismatch.
   useEffect(() => {
@@ -71,9 +70,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       try {
         sessionStorage.setItem(PENDING_KEY, JSON.stringify({ item, quantity }));
       } catch {}
-      router.push(`/login?next=${encodeURIComponent(pathname || "/")}&reason=cart`);
+      router.push(`/login?next=${encodeURIComponent(window.location.pathname)}&reason=cart`);
     },
-    [user, loading, addNow, router, pathname]
+    [user, loading, addNow, router]
   );
 
   useEffect(() => {
