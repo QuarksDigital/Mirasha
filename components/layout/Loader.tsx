@@ -7,7 +7,8 @@ import { useLenis } from "lenis/react";
 import { progress, subscribe } from "@/lib/preload";
 import Logo from "./Logo";
 
-const MAX_MS = 2500; // the bottle fades in by itself if it takes longer than this
+const USUAL_MS = 3000; // how long the bottle usually takes; only sets the pace of the bar
+const GIVE_UP_MS = 20000; // something is wrong: open the page without waiting any longer
 
 // Only the first view of the home page needs it; coming back from another page must not wait again.
 let shown = false;
@@ -29,7 +30,7 @@ export default function Loader() {
     if ("scrollRestoration" in history) history.scrollRestoration = "manual";
     window.scrollTo(0, 0);
     document.documentElement.classList.add("is-loading");
-    gsap.fromTo(bar.current, { scaleX: 0 }, { scaleX: 0.9, duration: MAX_MS / 1000, ease: "power2.out" });
+    gsap.timeline().fromTo(bar.current, { scaleX: 0 }, { scaleX: 0.8, duration: USUAL_MS / 1000, ease: "power2.out" }).to(bar.current, { scaleX: 0.97, duration: GIVE_UP_MS / 1000, ease: "power2.out" });
 
     let finished = false;
     const finish = () => {
@@ -52,7 +53,7 @@ export default function Loader() {
     const check = () => progress() === 1 && finish();
     const unsubscribe = subscribe(check);
     // counted from when the page was opened, not from when this code arrived
-    const failsafe = setTimeout(finish, Math.max(300, MAX_MS - performance.now()));
+    const failsafe = setTimeout(finish, Math.max(300, GIVE_UP_MS - performance.now()));
     check();
     return () => {
       unsubscribe();

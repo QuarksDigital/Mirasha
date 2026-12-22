@@ -9,9 +9,9 @@
     "supportPhone": "+91 98994 91916",
     "freeShippingAbove": 499,
     "shippingFee": 49,
-    "dispatchNote": "Ships within 24 hours",
-    "deliveryNote": "Delivered in 2-5 working days across India",
-    "returnNote": "7-day returns on unopened products"
+    "dispatchNote": "",
+    "deliveryNote": "",
+    "returnNote": ""
   },
   "offers": [
     {

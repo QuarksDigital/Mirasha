@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -55,6 +55,14 @@ export default function AccountView({ products, settings }: { products: Product[
     window.addEventListener("hashchange", open);
     return () => window.removeEventListener("hashchange", open);
   }, []);
+  // on a phone the sections are one long row: bring the open one into view
+  const row = useRef<HTMLDivElement>(null);
+  const ready = !loading && Boolean(user);
+  useEffect(() => {
+    const el = row.current;
+    const on = el?.querySelector<HTMLElement>("[aria-selected=true]");
+    if (el && on) el.scrollTo({ left: on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2, behavior: "smooth" });
+  }, [tab, ready]);
   const go = (id: Tab) => {
     setTab(id);
     window.history.replaceState(window.history.state, "", `#${id}`);
@@ -104,7 +112,7 @@ export default function AccountView({ products, settings }: { products: Product[
       </div>
 
       <div className="mt-8 lg:grid lg:grid-cols-[230px_minmax(0,1fr)] lg:gap-10">
-        <div className="-mx-5 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none] lg:mx-0 lg:flex-col lg:gap-1 lg:overflow-visible lg:px-0" role="tablist" aria-label="My account">
+        <div ref={row} className="relative -mx-5 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none] lg:mx-0 lg:flex-col lg:gap-1 lg:overflow-visible lg:px-0" role="tablist" aria-label="My account">
           {TABS.map((t) => (
             <button
               key={t.id}

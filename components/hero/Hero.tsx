@@ -2,7 +2,7 @@
 
 import { T as Txt } from "@/components/edit/T";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Component, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import gsap from "gsap";
@@ -15,7 +15,9 @@ import Logo from "@/components/layout/Logo";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
-const PillScene = dynamic(() => import("./PillScene"), { ssr: false });
+// Rendered on the server too (as an empty canvas), so the page itself tells the browser to fetch
+// the 3D code straight away instead of finding out once everything else is running.
+const PillScene = dynamic(() => import("./PillScene"));
 
 // Timeline is laid out on 0 → 1 so positions read as scroll progress.
 // Keep in sync with the phases documented in PillScene.
@@ -36,6 +38,20 @@ const AYURVEDA_BENEFITS = [
 const FULL_PLAY_S = 4.2; // auto-play duration for the whole sequence, forwards
 const REWIND_S = 2.2; // …and backwards, when scrolling up into the hero
 const easeInOutSine = (t: number) => -(Math.cos(Math.PI * t) - 1) / 2;
+
+/** On a device that can't show 3D the page still opens, just without the bottle. */
+class WithoutScene extends Component<{ onFail: () => void; children: React.ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch() {
+    this.props.onFail();
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
 
 export default function Hero() {
   const root = useRef<HTMLElement>(null);
@@ -226,7 +242,9 @@ export default function Hero() {
 
       {/* Layer 1 - the Ashwagandha bottle */}
       <div data-hero-canvas className="absolute inset-0 bg-black">
-        <PillScene progress={progress} onPillClick={play} active={active} onReady={markSceneReady} />
+        <WithoutScene onFail={markSceneReady}>
+          <PillScene progress={progress} onPillClick={play} active={active} onReady={markSceneReady} />
+        </WithoutScene>
       </div>
 
       {/* Layer 2 - hero copy */}

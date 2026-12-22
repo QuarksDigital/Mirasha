@@ -168,7 +168,7 @@ export function Security({ user, isAdmin }: { user: AccountUser; isAdmin: boolea
       {!isAdmin && (
         <form onSubmit={remove.onSubmit} className={card}>
           <h2 className={title}>Delete account</h2>
-          <p className="text-sm text-muted">Removes your profile, addresses and wishlist for good. We keep past invoices, as tax law requires.</p>
+          <p className="text-sm text-muted">Removes your profile, addresses, wishlist and reviews for good. We keep past invoices, as tax law requires.</p>
           {closing ? (
             <>
               <Field name="password" label="Enter your password to confirm" type="password" autoComplete="current-password" required />

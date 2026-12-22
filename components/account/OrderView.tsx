@@ -6,7 +6,6 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useCart } from "@/components/providers/CartProvider";
-import Field from "@/components/ui/Field";
 import { getJSON, postJSON } from "@/lib/client-api";
 import { formatPrice } from "@/lib/format";
 import { orderDate, REQUEST_LABEL, REQUEST_STATUS, STATUS_LABEL, type CustomerOrder } from "@/lib/orders";
@@ -15,6 +14,9 @@ import { isUploaded } from "@/lib/upload";
 import Notice from "@/components/ui/Notice";
 import { toast } from "@/lib/feedback";
 import { Expand } from "@/components/ui/Motion";
+import ReviewForm from "@/components/product/ReviewForm";
+import Stars from "@/components/product/Stars";
+import { useMyReviews, type MyReview } from "@/lib/my-reviews";
 
 const STEPS = [
   { id: "paid", label: "Order placed" },
@@ -35,6 +37,7 @@ export default function OrderView({ settings, products }: { settings: SiteSettin
   const router = useRouter();
   const [order, setOrder] = useState<CustomerOrder | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [mine, saveMine] = useMyReviews();
   const userId = user?._id;
 
   useEffect(() => {
@@ -150,7 +153,7 @@ export default function OrderView({ settings, products }: { settings: SiteSettin
                       <p className="font-medium">{formatPrice(i.lineTotal)}</p>
                     </div>
                   </div>
-                  {["paid", "processing", "shipped", "delivered"].includes(o.status) && i.slug && <ReviewForm slug={i.slug} name={i.name} />}
+                  {i.slug && mine?.bought.includes(i.slug) && <OrderReview slug={i.slug} name={i.name} review={mine.reviews.find((r) => r.slug === i.slug)} onSaved={saveMine} />}
                 </li>
               ))}
             </ul>
@@ -305,49 +308,29 @@ function Requests({ order, onChange, settings }: { order: CustomerOrder; onChang
   );
 }
 
-function ReviewForm({ slug, name }: { slug: string; name: string }) {
+/** The review of one product in this order: write it, or see and change it. */
+function OrderReview({ slug, name, review, onSaved }: { slug: string; name: string; review?: MyReview; onSaved: (r: MyReview) => void }) {
   const [open, setOpen] = useState(false);
-  const [rating, setRating] = useState(5);
-  const [state, setState] = useState<{ done?: boolean; error?: string }>({});
-
-  if (state.done) return <Notice tone="success" className="mt-4">Thank you! Your review will appear once we&apos;ve checked it.</Notice>;
-  if (!open) {
-    return (
-      <button type="button" onClick={() => setOpen(true)} className="mt-3 text-sm text-brand hover:underline print:hidden">
-        Write a review
-      </button>
-    );
-  }
   return (
-    <form
-      className="fade-up mt-4 space-y-3 rounded-2xl bg-bone p-4 print:hidden"
-      onSubmit={async (e) => {
-        e.preventDefault();
-        const f = new FormData(e.currentTarget);
-        try {
-          await postJSON("/account/reviews", { slug, rating, title: f.get("title"), text: f.get("text") });
-          setState({ done: true });
-        } catch (err) {
-          setState({ error: (err as Error).message });
-        }
-      }}
-    >
-      <div role="radiogroup" aria-label={`Your rating of ${name}`} className="flex gap-1 text-2xl">
-        {[1, 2, 3, 4, 5].map((n) => (
-          <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`${n} star${n > 1 ? "s" : ""}`} onClick={() => setRating(n)} className={n <= rating ? "text-gold" : "text-line"}>
-            ★
-          </button>
-        ))}
-      </div>
-      <Field name="title" label="Title (optional)" maxLength={120} />
-      <label className="flex flex-col gap-2 text-sm text-muted">
-        Your review
-        <textarea name="text" required minLength={5} maxLength={2000} rows={3} className="field !h-auto py-3 text-ink" />
-      </label>
-      {state.error && <Notice>{state.error}</Notice>}
-      <button type="submit" className="btn btn-brand !h-10">
-        Send review
-      </button>
-    </form>
+    <div className="mt-3 print:hidden">
+      {!open && (
+        <button type="button" onClick={() => setOpen(true)} className="flex items-center gap-2 text-sm font-medium text-brand hover:underline">
+          {review && <Stars n={review.rating} />}
+          {review ? "Edit your review" : "Write a review"}
+        </button>
+      )}
+      <Expand show={open}>
+        <ReviewForm
+          slug={slug}
+          name={name}
+          review={review}
+          onCancel={() => setOpen(false)}
+          onSaved={(r) => {
+            onSaved(r);
+            setOpen(false);
+          }}
+        />
+      </Expand>
+    </div>
   );
 }

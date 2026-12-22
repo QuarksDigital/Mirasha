@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import type { AccountUser } from "@/components/providers/AuthProvider";
 import { useCart } from "@/components/providers/CartProvider";
@@ -8,12 +8,16 @@ import { useCoupons } from "@/components/cart/useCoupons";
 import DealTag from "@/components/product/DealTag";
 import ProductRow from "@/components/product/ProductRow";
 import Icon, { type IconName } from "@/components/ui/Icon";
-import { getJSON } from "@/lib/client-api";
 import { discount, formatPrice } from "@/lib/format";
 import { orderDate, REQUEST_LABEL, REQUEST_STATUS, STATUS_LABEL, type CustomerOrder } from "@/lib/orders";
 import type { Product, SiteSettings } from "@/lib/types";
 import type { Tab } from "./AccountView";
 import Notice from "@/components/ui/Notice";
+import ReviewForm from "@/components/product/ReviewForm";
+import ReviewPhotos from "@/components/product/ReviewPhotos";
+import Stars from "@/components/product/Stars";
+import { Expand } from "@/components/ui/Motion";
+import { useMyReviews, type MyReview } from "@/lib/my-reviews";
 
 const card = "rounded-[28px] bg-bone p-6";
 const Skeleton = () => <div className="h-40 animate-pulse rounded-[28px] bg-bone" />;
@@ -151,46 +155,66 @@ export function Requests({ orders, failed }: { orders: CustomerOrder[] | null; f
   );
 }
 
-const REVIEW_STATUS: Record<string, string> = { waiting: "Being checked", approved: "Published", hidden: "Not published" };
-
 export function MyReviews({ orders, products }: { orders: CustomerOrder[] | null; products: Product[] }) {
-  const [reviews, setReviews] = useState<{ slug: string; rating: number; title: string; text: string; status: string }[] | null>(null);
-  useEffect(() => {
-    getJSON<{ reviews: NonNullable<typeof reviews> }>("/account/reviews")
-      .then((r) => setReviews(r.reviews))
-      .catch(() => setReviews([]));
-  }, []);
-  if (!reviews) return <Skeleton />;
-  const name = (slug: string) => products.find((p) => p.slug === slug)?.name ?? slug;
-  const waiting = new Map((orders ?? []).filter((o) => o.status === "delivered").flatMap((o) => o.items.filter((i) => i.slug && !reviews.some((r) => r.slug === i.slug)).map((i) => [i.slug, { name: i.name, order: o._id }] as const)));
+  const [mine, saveMine] = useMyReviews();
+  const [writing, setWriting] = useState<string | null>(null);
+  if (!mine) return <Skeleton />;
+  const name = (slug: string) => products.find((p) => p.slug === slug)?.name ?? orders?.flatMap((o) => o.items).find((i) => i.slug === slug)?.name ?? slug;
+  const form = (slug: string, review?: MyReview) => (
+    <Expand show={writing === slug} className="mt-4">
+      <ReviewForm
+        slug={slug}
+        name={name(slug)}
+        review={review}
+        onCancel={() => setWriting(null)}
+        onSaved={(r) => {
+          saveMine(r);
+          setWriting(null);
+        }}
+      />
+    </Expand>
+  );
+  const waiting = mine.bought.filter((slug) => products.some((p) => p.slug === slug) && !mine.reviews.some((r) => r.slug === slug));
   return (
     <div className="space-y-4">
-      {[...waiting].map(([slug, w]) => (
-        <div key={slug} className="flex flex-wrap items-center justify-between gap-3 rounded-[28px] border border-line p-6">
-          <p>
-            How is your <span className="font-semibold">{w.name}</span>?
-          </p>
-          <Link href={`/account/orders/${w.order}`} className="btn btn-ghost !h-10">
-            Write a review
-          </Link>
+      {waiting.map((slug) => (
+        <div key={slug} className="rounded-[28px] border border-line p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p>
+              How is your <span className="font-semibold">{name(slug)}</span>?
+            </p>
+            {writing !== slug && (
+              <button type="button" onClick={() => setWriting(slug)} className="btn btn-ghost !h-10">
+                Write a review
+              </button>
+            )}
+          </div>
+          {form(slug)}
         </div>
       ))}
-      {reviews.map((r) => (
-        <div key={r.slug} className={`${card} text-sm`}>
+      {mine.reviews.map((r) => (
+        <div key={r.slug} className="rounded-[28px] border border-line p-6 text-sm">
           <div className="flex flex-wrap justify-between gap-3">
             <p className="text-base font-semibold">
-              {name(r.slug)}{" "}
-              <span className="text-gold" aria-label={`${r.rating} out of 5 stars`}>
-                {"★".repeat(r.rating)}
-              </span>
+              <Link href={`/products/${r.slug}#reviews`} className="hover:underline">
+                {name(r.slug)}
+              </Link>{" "}
+              <Stars n={r.rating} />
             </p>
-            <span className="rounded-full bg-white px-3 py-1 text-xs font-medium">{REVIEW_STATUS[r.status] ?? r.status}</span>
+            {r.hidden && <span className="rounded-full bg-gold-soft px-3 py-1 text-xs font-medium">Not shown on the website</span>}
           </div>
           {r.title && <p className="mt-2 font-medium">{r.title}</p>}
-          <p className="mt-1 whitespace-pre-line text-muted">{r.text}</p>
+          {r.text && <p className="mt-1 whitespace-pre-line break-words text-muted">{r.text}</p>}
+          <ReviewPhotos images={r.images} by="you" />
+          {writing !== r.slug && (
+            <button type="button" onClick={() => setWriting(r.slug)} className="mt-3 font-medium text-brand hover:underline">
+              Edit
+            </button>
+          )}
+          {form(r.slug, r)}
         </div>
       ))}
-      {!reviews.length && !waiting.size && <p className={card}>No reviews yet. You can review a product once you&apos;ve bought it.</p>}
+      {!mine.reviews.length && !waiting.length && <p className={card}>No reviews yet. You can review a product once you&apos;ve bought it.</p>}
     </div>
   );
 }

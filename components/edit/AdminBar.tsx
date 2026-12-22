@@ -36,7 +36,7 @@ export default function AdminBar() {
   const status = health === null ? "Checking…" : health.ok ? `Backend online · ${health.store === "mongodb" ? "MongoDB" : "local file store"}` : "Backend offline - changes can't be saved";
 
   return (
-    <div className="admin-bar fixed bottom-5 left-5 z-[80] flex max-w-[calc(100vw-6.5rem)] flex-wrap items-center gap-2 rounded-full border border-white/10 bg-ink/95 py-1.5 pl-3 pr-1.5 text-sm text-white shadow-[0_12px_40px_rgba(0,0,0,0.3)] backdrop-blur md:bottom-7 md:left-7" data-cms-ui>
+    <div className="admin-bar fixed bottom-5 left-5 z-[71] flex max-w-[calc(100vw-6.5rem)] flex-wrap items-center gap-2 rounded-full border border-white/10 bg-ink/95 py-1.5 pl-3 pr-1.5 text-sm text-white shadow-[0_12px_40px_rgba(0,0,0,0.3)] backdrop-blur md:bottom-7 md:left-7" data-cms-ui>
       <span className="flex items-center gap-2" title={status}>
         <span className={`h-2 w-2 rounded-full ${health === null ? "bg-white/40" : health.ok ? (health.store === "mongodb" ? "bg-emerald-400" : "bg-amber-400") : "bg-red-500"}`} aria-hidden />
         <span className="sr-only">{status}</span>

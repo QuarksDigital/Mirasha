@@ -79,7 +79,6 @@ interface Stats {
   orders: number;
   pendingOrders: number;
   openRequests?: number;
-  waitingReviews?: number;
   customers: number;
   averageOrder: number;
   lowStock: { slug: string; name: string; label: string; stock: number }[];
@@ -107,9 +106,9 @@ export function Dashboard() {
         <Card label="Customers" value={String(s.customers)} />
         <Card label="Average order" value={formatPrice(s.averageOrder)} />
       </div>
-      {Boolean(s.openRequests || s.waitingReviews) && (
+      {Boolean(s.openRequests) && (
         <p className="rounded-xl bg-gold-soft p-3 text-sm">
-          {[s.openRequests && `${s.openRequests} customer request${s.openRequests === 1 ? "" : "s"} to answer under Orders`, s.waitingReviews && `${s.waitingReviews} review${s.waitingReviews === 1 ? "" : "s"} to check under Product reviews`].filter(Boolean).join(" · ")}
+          {`${s.openRequests} customer request${s.openRequests === 1 ? "" : "s"} to answer under Orders`}
         </p>
       )}
       <Panel title="Revenue - last 14 days">
@@ -441,7 +440,7 @@ export function Customers() {
 
 interface ChatLogs {
   last30Days: { conversations: number; estimatedUsd: number; estimatedInr: number };
-  logs: { _id: string; question: string; createdAt: string; estimatedInr: number; sources?: string[]; stopReason?: string }[];
+  logs: { _id: string; question: string; createdAt: string; estimatedInr: number; sources?: string[]; stopReason?: string; role?: string; tools?: string[] }[];
 }
 
 type Subscriber = { _id: string; email: string; status: string; source?: string; userId?: string | null; subscribedAt: string };
@@ -533,19 +532,19 @@ export function Assistant() {
         <div className="grid gap-4 sm:grid-cols-3">
           <Card label="Questions (30 days)" value={String(data.last30Days.conversations)} />
           <Card label="Estimated cost (30 days)" value={`₹${data.last30Days.estimatedInr}`} sub={`≈ $${data.last30Days.estimatedUsd}`} />
-          <Card label="Model" value="Claude Haiku 5.5" sub="Set CHAT_MODEL / ANTHROPIC_API_KEY in backend/.env" />
+          <Card label="Model" value="Claude Haiku 5.5" sub="Without ANTHROPIC_API_KEY on the server, it gives simpler built-in answers" />
         </div>
       )}
       <Panel title="Recent questions">
         {!data?.logs.length ? (
-          <p className="text-sm text-muted">No questions yet{data ? "" : "…"}. They appear here once the assistant has an API key and customers start chatting.</p>
+          <p className="text-sm text-muted">No questions yet{data ? "" : "…"}. They appear here once customers start chatting.</p>
         ) : (
           <ul className="divide-y divide-line/60 text-sm">
             {data.logs.map((l) => (
               <li key={l._id} className="flex flex-wrap justify-between gap-3 py-2.5">
                 <span className="max-w-[70%]">{l.question}</span>
                 <span className="text-muted">
-                  {new Date(l.createdAt).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short" })} · ₹{l.estimatedInr}
+                  {new Date(l.createdAt).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short" })} {l.role ? ` · ${l.role}` : ""} · ₹{l.estimatedInr}
                 </span>
               </li>
             ))}
@@ -570,9 +569,12 @@ const SETTING_FIELDS: { name: string; label: string; help?: string; type?: "numb
   { name: "supportPhone", label: "Support phone (display)" },
   { name: "freeShippingAbove", label: "Free delivery above (₹)", type: "number" },
   { name: "shippingFee", label: "Delivery fee (₹)", type: "number" },
-  { name: "dispatchNote", label: "Dispatch time", help: "Shown on every product page" },
-  { name: "deliveryNote", label: "Delivery time", help: "Shown on every product page" },
-  { name: "returnNote", label: "Returns, in one line", help: "Shown on every product page" },
+  { name: "dispatchNote", label: "Dispatch time", help: "Shown on every product page and the delivery policy, e.g. Ships within 24 hours. Leave empty to show nothing." },
+  { name: "deliveryNote", label: "Delivery time", help: "Shown in the same places, e.g. Delivered in 2-5 working days. Leave empty to show nothing." },
+  { name: "returnNote", label: "Returns, in one line", help: "Shown on every product page. Leave empty to show nothing." },
+  { name: "returnWindow", label: "Time allowed for returns", help: "Used in the returns policy, e.g. 7 days. Leave empty to mention no time." },
+  { name: "damageWindow", label: "Time allowed to report damage", help: "Used in the returns policy, e.g. 48 hours" },
+  { name: "refundTime", label: "Time a refund takes", help: "Used in the returns policy, e.g. 5-7 working days" },
   { name: "supportHours", label: "Support hours", help: "Shown on the contact page" },
   { name: "businessName", label: "Registered business name", help: "Shown on the contact page, product pages and receipts" },
   { name: "businessAddress", label: "Registered address" },

@@ -87,13 +87,13 @@ export async function getCategories(): Promise<Category[]> {
   return fallback.categories.map((c) => ({ ...c, count: fallback.products.filter((p) => p.category === c.slug).length }));
 }
 
-/** Approved customer reviews of one product, newest first. */
+/** Public customer reviews of one product, newest first. */
 export async function getReviews(slug: string): Promise<Review[]> {
   "use cache";
   cacheTag(CMS_TAG);
   cacheLife("minutes");
   const res = await get<{ reviews: Review[] }>(`/products/${encodeURIComponent(slug)}/reviews`);
-  return res.ok ? res.data.reviews : [];
+  return res.ok ? res.data.reviews.map((r) => ({ ...r, images: r.images ?? [] })) : [];
 }
 
 export type PolicyKey = "privacy" | "refund" | "shipping" | "terms";

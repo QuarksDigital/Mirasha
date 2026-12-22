@@ -148,6 +148,9 @@ export interface SiteSettings {
   dispatchNote?: string;
   deliveryNote?: string;
   returnNote?: string;
+  returnWindow?: string;
+  damageWindow?: string;
+  refundTime?: string;
   popup?: Popup | null;
 }
 
@@ -170,5 +173,6 @@ export interface Review {
   rating: number;
   title?: string;
   text: string;
+  images: string[];
   at: string;
 }

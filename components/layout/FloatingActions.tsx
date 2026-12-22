@@ -2,11 +2,20 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useAuth } from "@/components/providers/AuthProvider";
 import { Pop, Presence } from "@/components/ui/Motion";
 
-type Msg = { role: "user" | "assistant"; content: string; sources?: { title: string; url: string }[]; error?: boolean };
+type Msg = { role: "user" | "assistant"; content: string; buttons?: { label: string; url: string }[]; error?: boolean };
 
-const SUGGESTIONS = ["What helps with energy?", "Which combo is best for skin?", "How do I use Shilajit resin?", "Do you deliver across India?"];
+const SUGGESTIONS = {
+  guest: ["What helps with energy?", "Which offers can I use?", "How do returns work?", "Do you deliver across India?"],
+  customer: ["Where is my order?", "Show my coupons", "How do I return something?", "What helps with energy?"],
+  admin: ["Show me a sales summary", "What is low on stock?", "Where is my order?", "How do returns work?"],
+};
+
+/** Links the assistant writes itself may only stay on this website or open WhatsApp and Instagram. */
+const inside = (href: string) => /^\/(?![/\\])/.test(href);
+const known = (href: string) => /^https:\/\/(wa\.me|(www\.)?instagram\.com)\//.test(href);
 
 /** Tiny, safe markdown: [links](/path), **bold**, and "- " bullet lists. */
 function Rich({ text }: { text: string }) {
@@ -20,11 +29,11 @@ function Rich({ text }: { text: string }) {
       if (m[1]) {
         const href = m[2];
         parts.push(
-          href.startsWith("/") ? (
+          inside(href) ? (
             <Link key={`${key}-${m.index}`} href={href} className="font-medium text-brand underline underline-offset-2">
               {m[1]}
             </Link>
-          ) : /^https?:\/\//.test(href) ? (
+          ) : known(href) ? (
             <a key={`${key}-${m.index}`} href={href} target="_blank" rel="noreferrer" className="font-medium text-brand underline underline-offset-2">
               {m[1]}
             </a>
@@ -65,12 +74,22 @@ function Rich({ text }: { text: string }) {
 }
 
 export default function FloatingActions({ whatsappNumber, whatsappMessage }: { whatsappNumber?: string; whatsappMessage?: string }) {
+  const { user, isAdmin } = useAuth();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const list = useRef<HTMLDivElement>(null);
   const abort = useRef<AbortController | null>(null);
+
+  // a chat can hold order details, so it ends when someone signs out or another person signs in
+  const who = user?._id ?? null;
+  const [chatOf, setChatOf] = useState(who);
+  if (chatOf !== who) {
+    setChatOf(who);
+    if (chatOf) setMessages([]);
+  }
+  useEffect(() => () => abort.current?.abort(), [who]);
 
   useEffect(() => {
     list.current?.scrollTo({ top: list.current.scrollHeight });
@@ -90,7 +109,7 @@ export default function FloatingActions({ whatsappNumber, whatsappMessage }: { w
     setInput("");
     setBusy(true);
     abort.current = new AbortController();
-    const patch = (fn: (m: Msg) => Msg) => setMessages((all) => [...all.slice(0, -1), fn(all[all.length - 1])]);
+    const patch = (fn: (m: Msg) => Msg) => setMessages((all) => (all.length ? [...all.slice(0, -1), fn(all[all.length - 1])] : all));
 
     try {
       const res = await fetch("/api/chat", {
@@ -117,7 +136,7 @@ export default function FloatingActions({ whatsappNumber, whatsappMessage }: { w
           if (!line) continue;
           const data = JSON.parse(line.slice(6));
           if (data.text) patch((m) => ({ ...m, content: m.content + data.text }));
-          if (data.sources) patch((m) => ({ ...m, sources: data.sources }));
+          if (data.buttons?.length) patch((m) => ({ ...m, buttons: data.buttons }));
           if (data.error) patch((m) => ({ ...m, content: data.error, error: true }));
         }
       }
@@ -125,6 +144,16 @@ export default function FloatingActions({ whatsappNumber, whatsappMessage }: { w
       if ((err as Error).name !== "AbortError") patch((m) => ({ ...m, content: (err as Error).message, error: true }));
     } finally {
       setBusy(false);
+    }
+  }
+
+  /** On a phone the chat covers the page, so it steps aside. */
+  function follow(e: React.MouseEvent, url: string) {
+    if (window.innerWidth < 768) setOpen(false);
+    const [path, hash] = url.split("#");
+    if (hash && path === window.location.pathname) {
+      e.preventDefault(); // already there: only the section changes
+      window.location.hash = hash;
     }
   }
 
@@ -179,7 +208,7 @@ export default function FloatingActions({ whatsappNumber, whatsappMessage }: { w
         <header className="flex items-center justify-between gap-3 border-b border-line/70 bg-brand px-5 py-4 text-white md:rounded-t-[28px]">
           <div>
             <p className="font-semibold">Mira · Mirasha assistant</p>
-            <p className="text-xs text-white/60">Ask about products, ingredients and orders</p>
+            <p className="text-xs text-white/60">Products, your orders and help with the website</p>
           </div>
           <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10">
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
@@ -191,9 +220,9 @@ export default function FloatingActions({ whatsappNumber, whatsappMessage }: { w
         <div ref={list} className="flex-1 space-y-3 overflow-y-auto px-4 py-5 text-[14.5px] leading-relaxed" data-lenis-prevent>
           {messages.length === 0 && (
             <div className="px-1">
-              <p className="text-muted">Hi! I&apos;m Mira. I can help you pick the right products, explain ingredients or answer questions about delivery.</p>
+              <p className="text-muted">Hi{user ? ` ${user.name.split(" ")[0]}` : ""}! I&apos;m Mira, an automated assistant. I can find products, {user ? "check your orders" : "check your orders once you sign in"}, explain how the website works and take you to the right page.</p>
               <div className="mt-4 flex flex-wrap gap-2">
-                {SUGGESTIONS.map((s) => (
+                {SUGGESTIONS[isAdmin ? "admin" : user ? "customer" : "guest"].map((s) => (
                   <button key={s} type="button" onClick={() => send(s)} className="rounded-full border border-line px-3 py-1.5 text-left text-sm hover:border-brand hover:text-brand">
                     {s}
                   </button>
@@ -217,13 +246,20 @@ export default function FloatingActions({ whatsappNumber, whatsappMessage }: { w
                 ) : (
                   m.content
                 )}
-                {m.sources && m.sources.length > 0 && (
-                  <div className="mt-2 flex flex-wrap gap-1.5 border-t border-line/60 pt-2">
-                    {m.sources.map((s) => (
-                      <Link key={s.url} href={s.url} className="rounded-full bg-white px-2.5 py-1 text-xs text-brand hover:underline">
-                        {s.title}
-                      </Link>
-                    ))}
+                {m.buttons && (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {m.buttons.map((b) => {
+                      const look = "fade-up inline-flex min-h-10 items-center rounded-full bg-brand px-4 py-2 text-sm font-medium text-white hover:opacity-90";
+                      return inside(b.url) ? (
+                        <Link key={b.url} href={b.url} prefetch={false} onClick={(e) => follow(e, b.url)} className={look}>
+                          {b.label}
+                        </Link>
+                      ) : (
+                        <a key={b.url} href={b.url} target="_blank" rel="noopener noreferrer" className={look}>
+                          {b.label} ↗
+                        </a>
+                      );
+                    })}
                   </div>
                 )}
               </div>

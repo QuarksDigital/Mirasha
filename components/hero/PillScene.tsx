@@ -56,8 +56,8 @@ const SIM_SECONDS_PER_PROGRESS = 4.5;
 const GRAVITY = 16; // world units / s², scaled with the bottle
 
 // Phones and touch tablets get a lighter scene: fewer tablets, lower pixel ratio.
-// Module is client-only (loaded with ssr: false).
-const LOW_POWER = window.matchMedia("(pointer: coarse)").matches;
+// The server renders only an empty canvas, so what it thinks of the device doesn't matter.
+const LOW_POWER = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
 const TABLETS = LOW_POWER ? 700 : 1300;
 const PACK_ATTEMPTS = LOW_POWER ? 40000 : 100000; // more attempts → denser fill
 
@@ -232,7 +232,7 @@ function packBottle(rand: () => number, { radius, yMin, yMax, target }: { radius
 
 function makeBackdrop() {
   const c = document.createElement("canvas");
-  c.width = c.height = LOW_POWER ? 512 : 1024;
+  c.width = c.height = 256; // a soft gradient: more pixels wouldn't show
   const s = c.width / 1024;
   const g = c.getContext("2d")!;
   const grad = g.createRadialGradient(512 * s, 470 * s, 0, 512 * s, 512 * s, 560 * s);
@@ -249,10 +249,22 @@ function makeBackdrop() {
 /**
  * The Mirasha wrap-around label, drawn on a canvas. The front panel (centre of the canvas)
  * carries the gold Mirasha logo and the product name; the side panels carry the details.
- * The logo PNG is white on transparent, so it's tinted gold once it loads.
+ * The logo PNG is white on transparent, so it's tinted gold. It is fetched as soon as this file
+ * arrives, and the label is drawn once, with it.
  */
-function makeLabelTexture() {
-  const W = LOW_POWER ? 2048 : 4096;
+const LOGO = "/brand/mirasha-logo.png";
+const logoLoaded: Promise<HTMLImageElement | null> =
+  typeof window === "undefined"
+    ? Promise.resolve(null)
+    : new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null); // the name is written out instead
+        img.src = LOGO;
+      });
+
+function makeLabelTexture(): { tex: THREE.CanvasTexture; ready: Promise<void> } {
+  const W = LOW_POWER ? 2048 : 3072;
   const H = Math.round((W * (LABEL_Y1 - LABEL_Y0)) / (2 * Math.PI * R)); // keep texels square on the cylinder
   const k = W / 4096;
   const c = document.createElement("canvas");
@@ -337,9 +349,8 @@ function makeLabelTexture() {
     tex.needsUpdate = true;
   };
 
-  draw();
-  const img = new Image();
-  img.onload = () => {
+  const ready = logoLoaded.then((img) => {
+    if (!img) return draw();
     const tint = document.createElement("canvas");
     tint.width = img.naturalWidth;
     tint.height = img.naturalHeight;
@@ -349,9 +360,26 @@ function makeLabelTexture() {
     t.fillStyle = GOLD;
     t.fillRect(0, 0, tint.width, tint.height);
     draw(tint);
-  };
-  img.src = "/brand/mirasha-logo.png";
+  });
+  return { tex, ready };
+}
+
+/** One white dot, for parts without a picture: see <Shell>. */
+function makeWhite() {
+  const tex = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
   return tex;
+}
+
+/**
+ * The material of the bottle, label, cap and ring. Preparing a material's shader takes most of the
+ * loading time, and parts share one shader only when they use exactly the same features, so all
+ * four have a picture and two sides, whether they need them or not. The gloss comes from a low
+ * roughness: a real clearcoat (MeshPhysicalMaterial) looks the same here and takes much longer.
+ */
+function Shell(props: React.ComponentProps<"meshStandardMaterial">) {
+  return <meshStandardMaterial side={THREE.DoubleSide} {...props} />;
 }
 
 interface SceneProps {
@@ -359,25 +387,163 @@ interface SceneProps {
   onPillClick: () => void;
 }
 
-function Bottle({ progress, onPillClick }: SceneProps) {
+/** Same as the `side` variant in globals.css: landscape from 768px puts the text left and the bottle right. */
+function useLayout() {
+  const { size, viewport } = useThree();
+  const wide = size.width >= 768 && size.width / size.height >= 1.2;
+  const baseScale = wide
+    ? Math.min(1, viewport.width / 11, (viewport.height * 0.52) / MOUTH_Y)
+    : Math.min(1, viewport.width / 5.2, (viewport.height * 0.32) / MOUTH_Y);
+  return { size, viewport, wide, baseScale };
+}
+
+function Bottle({ progress, onPillClick, onLabel, tiltRef }: SceneProps & { onLabel: () => void; tiltRef: React.RefObject<THREE.Group> }) {
   const rig = useRef<THREE.Group>(null!); // position + scale (rise to centre)
-  const tilt = useRef<THREE.Group>(null!); // tipping over
   const cap = useRef<THREE.Group>(null!);
-  const tablets = useRef<THREE.InstancedMesh>(null!);
-  const lastP = useRef(-1);
   const look = useRef({ x: 0, y: 0 }); // smoothed pointer, for the bottle turning towards the mouse
   const floorGlow = useRef<THREE.MeshBasicMaterial>(null!);
   const floorShadow = useRef<THREE.ShadowMaterial>(null!);
   const [hovered, setHovered] = useState(false);
-  const { size, viewport } = useThree();
+  const { viewport, wide, baseScale } = useLayout();
 
   const bottleGeo = useMemo(() => bottleGeometry(), []);
   const capGeo = useMemo(() => capGeometry(), []);
-  const tabletGeo = useMemo(() => tabletGeometry(), []);
   const backdrop = useMemo(() => makeBackdrop(), []);
   const label = useMemo(() => makeLabelTexture(), []);
-  const tabletTex = useMemo(() => makeTabletTexture(), []);
+  const white = useMemo(() => makeWhite(), []);
   const glowTex = useMemo(() => makeFloorGlow(), []);
+
+  useEffect(() => {
+    let alive = true;
+    label.ready.then(() => alive && onLabel());
+    return () => {
+      alive = false;
+    };
+  }, [label, onLabel]);
+
+  // On narrow screens the text sits on top and the bottle below it. It rises to the centre as the sequence starts.
+  const baseX = wide ? viewport.width * 0.2 : 0;
+  const baseY = wide ? -viewport.height * 0.02 : -viewport.height * 0.25;
+
+  const floorY = baseY - CENTER_Y * baseScale; // where the standing bottle's base meets the floor
+
+  useFrame((state) => {
+    const p = progress.current ?? 0;
+    const rise = smoothstep(0, RISE_END, p);
+    const idle = 1 - rise;
+    const hover = hovered && p < 0.01 ? 1.04 : 1;
+    // While it stands, the bottle turns gently to follow the mouse (more when hovered) and the
+    // label catches the light; the effect hands over to the scroll animation as it rises.
+    const reach = hovered ? 1 : 0.55;
+    look.current.x = THREE.MathUtils.lerp(look.current.x, state.pointer.x * reach * idle, 0.06);
+    look.current.y = THREE.MathUtils.lerp(look.current.y, state.pointer.y * reach * idle, 0.06);
+    floorGlow.current.opacity = idle;
+    floorShadow.current.opacity = 0.55 * idle;
+    const out = smoothstep(0.29, 0.42, p);
+
+    // lifts up and away at the end so it never passes through the tablets on the floor
+    rig.current.position.set(baseX * (1 - rise), baseY * (1 - rise) + rise * 0.15 + out * viewport.height * 0.9, -out * 3);
+    rig.current.scale.setScalar(THREE.MathUtils.lerp(rig.current.scale.x, baseScale * (1 + rise * 0.12) * hover, 0.15));
+    rig.current.rotation.y = -0.32 * idle + look.current.x * 0.5; // label turned a touch towards the copy while standing
+    rig.current.rotation.x = -look.current.y * 0.16;
+
+    tiltRef.current.rotation.z = TILT * smoothstep(TILT_START, TILT_END, p);
+
+    // cap: unscrew (spin + lift along the neck), then fall away to the right
+    const unscrew = smoothstep(CAP_START, CAP_START + 0.05, p);
+    const away = smoothstep(CAP_START + 0.04, CAP_END, p);
+    cap.current.rotation.y = unscrew * 4;
+    cap.current.position.set(away * 5, CAP_Y + unscrew * 0.35 + away * 3, -away * 2);
+    cap.current.rotation.z = away * 1.4;
+    cap.current.visible = p < CAP_END;
+  });
+
+  return (
+    <>
+      <mesh position={[0, 0, -8]} scale={[60, 60, 1]}>
+        <planeGeometry />
+        <meshBasicMaterial map={backdrop} toneMapped={false} />
+      </mesh>
+
+      <group ref={rig} scale={baseScale}>
+        <group ref={tiltRef}>
+          <group
+            position={[0, -CENTER_Y, 0]}
+            onClick={(e) => {
+              e.stopPropagation();
+              onPillClick();
+            }}
+            onPointerOver={(e) => {
+              e.stopPropagation();
+              setHovered(true);
+              document.body.style.cursor = "var(--cursor-hand, pointer)";
+            }}
+            onPointerOut={() => {
+              setHovered(false);
+              document.body.style.cursor = "";
+            }}
+          >
+            <mesh geometry={bottleGeo} castShadow receiveShadow>
+              {/* HDPE: soft satin white; lower env light so the key light models the form */}
+              <Shell map={white} color="#f7f4ec" roughness={0.36} envMapIntensity={0.8} />
+            </mesh>
+            {/* the Mirasha wrap; thetaStart puts the middle of the canvas on the front (+Z) */}
+            <mesh position={[0, (LABEL_Y0 + LABEL_Y1) / 2, 0]} castShadow receiveShadow>
+              <cylinderGeometry args={[R + 0.006, R + 0.006, LABEL_Y1 - LABEL_Y0, LOW_POWER ? 96 : 160, 1, true, -Math.PI, Math.PI * 2]} />
+              <Shell map={label.tex} roughness={0.26} envMapIntensity={0.8} />
+            </mesh>
+            <group ref={cap} position={[0, CAP_Y, 0]}>
+              <mesh geometry={capGeo} castShadow receiveShadow>
+                <Shell map={white} color={BRAND_GREEN} roughness={0.32} envMapIntensity={1.2} />
+              </mesh>
+              {/* gold ring at the base of the cap */}
+              <mesh position={[0, 0.03, 0]} castShadow>
+                <cylinderGeometry args={[CAP_R + 0.02, CAP_R + 0.02, 0.05, 96, 1, true]} />
+                <Shell map={white} color={GOLD} metalness={0.9} roughness={0.25} envMapIntensity={1.4} />
+              </mesh>
+            </group>
+          </group>
+        </group>
+      </group>
+
+      {/* floor under the standing bottle: a soft pool of light and the bottle's shadow; both fade as it lifts */}
+      <group position={[baseX, floorY, 0]}>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} scale={baseScale * 7} position={[0.3 * baseScale, 0, -0.3 * baseScale]}>
+          <planeGeometry />
+          <meshBasicMaterial ref={floorGlow} map={glowTex} transparent depthWrite={false} toneMapped={false} />
+        </mesh>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} scale={baseScale * 9} position={[0, 0.002, 0]} receiveShadow>
+          <planeGeometry />
+          <shadowMaterial ref={floorShadow} transparent opacity={0.55} depthWrite={false} />
+        </mesh>
+      </group>
+    </>
+  );
+}
+
+/**
+ * The tablets in the bottle and their fall. The closed bottle hides them, so they are built just
+ * after the page is shown and drawn only once the sequence starts.
+ */
+function Tablets({ progress, tiltRef }: { progress: React.RefObject<number>; tiltRef: React.RefObject<THREE.Group> }) {
+  const tablets = useRef<THREE.InstancedMesh>(null!);
+  const lastP = useRef(-1);
+  const { size, viewport, baseScale } = useLayout();
+  const { gl, scene, camera } = useThree();
+  const tabletGeo = useMemo(() => tabletGeometry(), []);
+  const tabletTex = useMemo(() => makeTabletTexture(), []);
+  const [ready, setReady] = useState(false);
+
+  // its own shader, prepared in the background so the page doesn't stutter
+  useEffect(() => {
+    let alive = true;
+    gl.compileAsync(tablets.current, camera, scene)
+      .catch(() => {})
+      .then(() => alive && setReady(true));
+    return () => {
+      alive = false;
+    };
+  }, [gl, scene, camera]);
 
   const data = useMemo(() => {
     const rand = mulberry32(11);
@@ -477,53 +643,21 @@ function Bottle({ progress, onPillClick }: SceneProps) {
     []
   );
 
-  // Must match the `side` variant in globals.css: landscape ≥768px puts the text left and the bottle right;
-  // below that the text sits on top and the bottle below it. It rises to the centre as the sequence starts.
-  const wide = size.width >= 768 && size.width / size.height >= 1.2;
-  const baseScale = wide
-    ? Math.min(1, viewport.width / 11, (viewport.height * 0.52) / MOUTH_Y)
-    : Math.min(1, viewport.width / 5.2, (viewport.height * 0.32) / MOUTH_Y);
-  const baseX = wide ? viewport.width * 0.2 : 0;
-  const baseY = wide ? -viewport.height * 0.02 : -viewport.height * 0.25;
-
-  const floorY = baseY - CENTER_Y * baseScale; // where the standing bottle's base meets the floor
-
-  useFrame((state) => {
+  useFrame(() => {
     const p = progress.current ?? 0;
-    const rise = smoothstep(0, RISE_END, p);
-    const idle = 1 - rise;
-    const hover = hovered && p < 0.01 ? 1.04 : 1;
-    // While it stands, the bottle turns gently to follow the mouse (more when hovered) and the
-    // label catches the light; the effect hands over to the scroll animation as it rises.
-    const reach = hovered ? 1 : 0.55;
-    look.current.x = THREE.MathUtils.lerp(look.current.x, state.pointer.x * reach * idle, 0.06);
-    look.current.y = THREE.MathUtils.lerp(look.current.y, state.pointer.y * reach * idle, 0.06);
-    floorGlow.current.opacity = idle;
-    floorShadow.current.opacity = 0.55 * idle;
-    const out = smoothstep(0.29, 0.42, p);
-
-    // lifts up and away at the end so it never passes through the tablets on the floor
-    rig.current.position.set(baseX * (1 - rise), baseY * (1 - rise) + rise * 0.15 + out * viewport.height * 0.9, -out * 3);
-    rig.current.scale.setScalar(THREE.MathUtils.lerp(rig.current.scale.x, baseScale * (1 + rise * 0.12) * hover, 0.15));
-    rig.current.rotation.y = -0.32 * idle + look.current.x * 0.5; // label turned a touch towards the copy while standing
-    rig.current.rotation.x = -look.current.y * 0.16;
-
-    tilt.current.rotation.z = TILT * smoothstep(TILT_START, TILT_END, p);
-
-    // cap: unscrew (spin + lift along the neck), then fall away to the right
-    const unscrew = smoothstep(CAP_START, CAP_START + 0.05, p);
-    const away = smoothstep(CAP_START + 0.04, CAP_END, p);
-    cap.current.rotation.y = unscrew * 4;
-    cap.current.position.set(away * 5, CAP_Y + unscrew * 0.35 + away * 3, -away * 2);
-    cap.current.rotation.z = away * 1.4;
-    cap.current.visible = p < CAP_END;
+    const show = ready && p > CAP_START * 0.8; // the closed bottle hides them until then
+    if (tablets.current.visible !== show) {
+      tablets.current.visible = show;
+      lastP.current = -1;
+    }
+    if (!show) return;
 
     // Tablets only move with `p` (and the layout), so there's nothing to do while the bottle stands still.
     if (p === lastP.current) return;
     lastP.current = p;
 
-    tilt.current.updateWorldMatrix(true, false);
-    const mw = tilt.current.matrixWorld;
+    tiltRef.current.updateWorldMatrix(true, false);
+    const mw = tiltRef.current.matrixWorld;
     const ws = mw.getMaxScaleOnAxis();
     // The bottle's pose while it pours (risen to the centre, fully tipped). Tablets leave the mouth
     // from this fixed pose, so ones already in the air aren't dragged along when the bottle lifts away.
@@ -599,80 +733,21 @@ function Bottle({ progress, onPillClick }: SceneProps) {
     tablets.current.instanceMatrix.needsUpdate = true;
   });
 
+  // they live in world space so they can leave the bottle and fly at the camera
   return (
-    <>
-      <mesh position={[0, 0, -8]} scale={[60, 60, 1]}>
-        <planeGeometry />
-        <meshBasicMaterial map={backdrop} toneMapped={false} />
-      </mesh>
-
-      <group ref={rig} scale={baseScale}>
-        <group ref={tilt}>
-          <group
-            position={[0, -CENTER_Y, 0]}
-            onClick={(e) => {
-              e.stopPropagation();
-              onPillClick();
-            }}
-            onPointerOver={(e) => {
-              e.stopPropagation();
-              setHovered(true);
-              document.body.style.cursor = "var(--cursor-hand, pointer)";
-            }}
-            onPointerOut={() => {
-              setHovered(false);
-              document.body.style.cursor = "";
-            }}
-          >
-            <mesh geometry={bottleGeo} castShadow receiveShadow>
-              {/* HDPE: soft satin white with a little sheen; lower env light so the key light models the form */}
-              <meshPhysicalMaterial color="#f1eee6" roughness={0.42} clearcoat={0.3} clearcoatRoughness={0.35} sheen={0.5} sheenRoughness={0.5} sheenColor="#ffffff" envMapIntensity={0.75} side={THREE.DoubleSide} />
-            </mesh>
-            {/* the Mirasha wrap; thetaStart puts the middle of the canvas on the front (+Z) */}
-            <mesh position={[0, (LABEL_Y0 + LABEL_Y1) / 2, 0]} castShadow receiveShadow>
-              <cylinderGeometry args={[R + 0.006, R + 0.006, LABEL_Y1 - LABEL_Y0, LOW_POWER ? 96 : 160, 1, true, -Math.PI, Math.PI * 2]} />
-              <meshPhysicalMaterial map={label} roughness={0.34} clearcoat={0.7} clearcoatRoughness={0.12} envMapIntensity={0.8} />
-            </mesh>
-            <group ref={cap} position={[0, CAP_Y, 0]}>
-              <mesh geometry={capGeo} castShadow receiveShadow>
-                <meshPhysicalMaterial color={BRAND_GREEN} roughness={0.42} clearcoat={0.5} clearcoatRoughness={0.25} envMapIntensity={1.2} side={THREE.DoubleSide} />
-              </mesh>
-              {/* gold ring at the base of the cap */}
-              <mesh position={[0, 0.03, 0]} castShadow>
-                <cylinderGeometry args={[CAP_R + 0.02, CAP_R + 0.02, 0.05, 96, 1, true]} />
-                <meshPhysicalMaterial color={GOLD} metalness={0.9} roughness={0.25} envMapIntensity={1.4} />
-              </mesh>
-            </group>
-          </group>
-        </group>
-      </group>
-
-      {/* floor under the standing bottle: a soft pool of light and the bottle's shadow; both fade as it lifts */}
-      <group position={[baseX, floorY, 0]}>
-        <mesh rotation={[-Math.PI / 2, 0, 0]} scale={baseScale * 7} position={[0.3 * baseScale, 0, -0.3 * baseScale]}>
-          <planeGeometry />
-          <meshBasicMaterial ref={floorGlow} map={glowTex} transparent depthWrite={false} toneMapped={false} />
-        </mesh>
-        <mesh rotation={[-Math.PI / 2, 0, 0]} scale={baseScale * 9} position={[0, 0.002, 0]} receiveShadow>
-          <planeGeometry />
-          <shadowMaterial ref={floorShadow} transparent opacity={0.55} depthWrite={false} />
-        </mesh>
-      </group>
-
-      {/* tablets live in world space so they can leave the bottle and fly at the camera */}
-      <instancedMesh ref={tablets} args={[tabletGeo, undefined, data.count]} frustumCulled={false}>
-        <instancedBufferAttribute attach="instanceColor" args={[data.colors, 3]} />
-        {/* matte pressed powder: no clearcoat, grainy bump from the same herb texture */}
-        <meshStandardMaterial map={tabletTex} bumpMap={tabletTex} bumpScale={1.5} roughness={0.92} metalness={0} envMapIntensity={0.7} />
-      </instancedMesh>
-    </>
+    <instancedMesh ref={tablets} args={[tabletGeo, undefined, data.count]} frustumCulled={false} visible={false}>
+      <instancedBufferAttribute attach="instanceColor" args={[data.colors, 3]} />
+      {/* matte pressed powder: no clearcoat, grainy bump from the same herb texture */}
+      <meshStandardMaterial map={tabletTex} bumpMap={tabletTex} bumpScale={1.5} roughness={0.92} metalness={0} envMapIntensity={0.7} />
+    </instancedMesh>
   );
 }
 
 /**
- * Soft studio lighting for reflections: a large top softbox, two strip lights, a faint
- * front fill and a back rim, baked once into a PMREM environment map. Replaces drei's
- * <Environment>, which pulled HDR/EXR loaders into the bundle that this scene never uses.
+ * Soft studio lighting for reflections: a large top softbox, two strip lights, a faint front fill
+ * and a back rim. Working it out takes a visitor's device about a second, so the result is kept in
+ * STUDIO (made by this very function: its pixels as RGB9E5, gzipped). It only runs in the browser
+ * when that file can't be used. After changing a light, make the file again.
  */
 function bakeStudio(gl: THREE.WebGLRenderer) {
   const env = new THREE.Scene();
@@ -693,7 +768,7 @@ function bakeStudio(gl: THREE.WebGLRenderer) {
   add(plane, 1.2, "#ffffff", [0, -1, -8], [16, 2, 1]);
 
   const pmrem = new THREE.PMREMGenerator(gl);
-  const target = pmrem.fromScene(env, 0, 0.1, 100);
+  const target = pmrem.fromScene(env, 0, 0.1, 100, { size: 128 });
   pmrem.dispose();
   env.traverse((o) => (o as THREE.Mesh).material && ((o as THREE.Mesh).material as THREE.Material).dispose());
   plane.dispose();
@@ -701,17 +776,62 @@ function bakeStudio(gl: THREE.WebGLRenderer) {
   return target;
 }
 
-function StudioEnvironment() {
+const STUDIO = "/brand/studio-light.gz";
+const STUDIO_SIZE = [384, 512] as const;
+const studioLoaded: Promise<Uint32Array<ArrayBuffer> | null> =
+  typeof window === "undefined"
+    ? Promise.resolve(null)
+    : (async () => {
+        try {
+          const res = await fetch(STUDIO);
+          if (!res.ok || !res.body) return null;
+          const data = new Uint32Array(await new Response(res.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+          return data.length === STUDIO_SIZE[0] * STUDIO_SIZE[1] ? data : null;
+        } catch {
+          return null;
+        }
+      })();
+
+/** Adds the studio light, then `children`. */
+function StudioEnvironment({ children }: { children: React.ReactNode }) {
   const gl = useThree((s) => s.gl);
-  const target = useMemo(() => bakeStudio(gl), [gl]);
-  useEffect(() => () => target.dispose(), [target]);
-  return <primitive object={target.texture} attach="environment" />;
+  const [texture, setTexture] = useState<THREE.Texture | null>(null);
+  useEffect(() => {
+    let alive = true;
+    let drop = () => {};
+    studioLoaded.then((data) => {
+      if (!alive) return;
+      if (data) {
+        const tex = new THREE.DataTexture(data, ...STUDIO_SIZE, THREE.RGBFormat, THREE.UnsignedInt5999Type);
+        tex.mapping = THREE.CubeUVReflectionMapping as THREE.AnyMapping; // the layout PMREMGenerator makes
+        tex.minFilter = tex.magFilter = THREE.LinearFilter;
+        tex.needsUpdate = true;
+        drop = () => tex.dispose();
+        setTexture(tex);
+      } else {
+        const target = bakeStudio(gl);
+        drop = () => target.dispose();
+        setTexture(target.texture);
+      }
+    });
+    return () => {
+      alive = false;
+      drop();
+    };
+  }, [gl]);
+  if (!texture) return null;
+  return (
+    <>
+      <primitive object={texture} attach="environment" />
+      {children}
+    </>
+  );
 }
 
 /**
  * Compiles every shader in the scene asynchronously (KHR_parallel_shader_compile) before
  * the first frame is drawn, instead of one long blocking compile inside the first render.
- * Rendered last so the environment map is already in place.
+ * Rendered once the environment map is in place.
  */
 function Precompile({ onDone }: { onDone: () => void }) {
   const { gl, scene, camera } = useThree();
@@ -727,41 +847,52 @@ function Precompile({ onDone }: { onDone: () => void }) {
   return null;
 }
 
-/** Calls `onReady` once a few frames have rendered (environment baked, first frames on screen). */
+/** Calls `onReady` once the bottle has been drawn. */
 function FirstFrames({ onReady }: { onReady: () => void }) {
   const frames = useRef(0);
   useFrame(() => {
-    if (++frames.current === 3) onReady();
+    if (++frames.current === 2) onReady();
   });
   return null;
 }
 
 export default function PillScene({ progress, onPillClick, active, onReady }: SceneProps & { active: boolean; onReady: () => void }) {
   const [compiled, setCompiled] = useState(false);
-  const [framesDrawn, setFramesDrawn] = useState(false);
+  const [labelled, setLabelled] = useState(false);
+  const tiltRef = useRef<THREE.Group>(null!); // tipping over
+  const [later, setLater] = useState(0); // 1: tablets, 2: depth of field
   const markCompiled = useMemo(() => () => setCompiled(true), []);
+  const markLabelled = useMemo(() => () => setLabelled(true), []);
   const [visible, setVisible] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const markFramesDrawn = useMemo(
     () => () => {
       setVisible(true);
       onReady();
-      if (!LOW_POWER) timer.current = setTimeout(() => setFramesDrawn(true), 700);
+      timer.current = setTimeout(() => {
+        setLater(1);
+        if (!LOW_POWER) timer.current = setTimeout(() => setLater(2), 700);
+      }, 60);
     },
     [onReady]
   );
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  // Startup: compile shaders → draw the first frames → tell the loader we're ready (onReady).
-  // The depth-of-field pass is only needed later in the sequence, so nobody waits for it: it warms
-  // up just after the page is revealed. Phones skip it, it costs them seconds for a subtle effect.
+  // Startup: compile the bottle's shaders and draw its label → draw it → tell the loader we're
+  // ready (onReady). The tablets and the depth-of-field pass are only needed later in the
+  // sequence, so nobody waits for them: they warm up just after the page is revealed. Phones skip it, it costs them seconds for a subtle effect.
   return (
     <Canvas
-      style={{ opacity: visible ? 1 : 0, transition: "opacity 0.5s ease" }}
-      frameloop={active && compiled ? "always" : "never"}
+      style={{ opacity: visible ? 1 : 0 }}
+      frameloop={active && compiled && labelled ? "always" : "never"}
       dpr={LOW_POWER ? [1, 1.5] : [1, 1.75]}
-      shadows
+      // PCFSoft, the default, is swapped for this one at the first drawing, and then every shader is prepared twice
+      shadows={{ type: THREE.PCFShadowMap }}
       camera={{ position: [0, 0, CAMERA_Z], fov: FOV, near: 0.1, far: 60 }}
+      onCreated={({ gl }) => {
+        // asking for errors makes the page wait for each shader
+        gl.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
+      }}
       gl={{ antialias: !LOW_POWER, powerPreference: "high-performance", toneMappingExposure: 1.05 }}
     >
       {/* key (casts the shadows), cool fill, and a warm rim from behind to lift the edges off the black */}
@@ -782,15 +913,17 @@ export default function PillScene({ progress, onPillClick, active, onReady }: Sc
       />
       <directionalLight position={[6, 1, 4]} intensity={0.45} color="#cfdcff" />
       <directionalLight position={[3, 4, -6]} intensity={2.2} color="#ffe2b8" />
-      <Bottle progress={progress} onPillClick={onPillClick} />
-      <StudioEnvironment />
-      {framesDrawn && !LOW_POWER && (
+      <Bottle progress={progress} onPillClick={onPillClick} onLabel={markLabelled} tiltRef={tiltRef} />
+      <StudioEnvironment>
+        <Precompile onDone={markCompiled} />
+      </StudioEnvironment>
+      {later > 0 && <Tablets progress={progress} tiltRef={tiltRef} />}
+      {later > 1 && (
         <Suspense fallback={null}>
           <PelletFocus progress={progress} />
         </Suspense>
       )}
       <FirstFrames onReady={markFramesDrawn} />
-      <Precompile onDone={markCompiled} />
     </Canvas>
   );
 }
