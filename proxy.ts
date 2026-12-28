@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
@@ -12,11 +13,39 @@ import type { NextRequest } from "next/server";
  */
 const INTERNAL = "/panel-internal";
 
+/**
+ * API requests pass through this website, so the API would see our host's address for every visitor. It gets the
+ * visitor's own, signed with ADMIN_PATH (checked in backend/src/client-ip.js): it limits requests per visitor.
+ */
+function toApi(request: NextRequest) {
+  const headers = new Headers(request.headers);
+  for (const own of ["x-mirasha-client", "x-mirasha-site"]) headers.delete(own); // never one that a visitor sent
+  const secret = process.env.ADMIN_PATH?.trim();
+  // written by Vercel itself; elsewhere anybody could send it
+  const ip = process.env.VERCEL ? (request.headers.get("x-vercel-forwarded-for") ?? request.headers.get("x-real-ip"))?.split(",")[0].trim() : null;
+  if (secret && ip) {
+    const at = Date.now();
+    headers.set("x-mirasha-client", `${ip} ${at} ${createHmac("sha256", secret).update(`client:${ip}:${at}`).digest("hex")}`);
+  }
+  return NextResponse.next({ request: { headers } });
+}
+
+/** "/panel%2Dinternal" opens the same page as "/panel-internal". */
+function decoded(pathname: string) {
+  try {
+    return decodeURIComponent(pathname);
+  } catch {
+    return pathname;
+  }
+}
+
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  if (pathname.startsWith("/api/")) return toApi(request);
   const secret = process.env.ADMIN_PATH;
 
-  if (pathname === INTERNAL || pathname.startsWith(`${INTERNAL}/`)) {
+  const plain = decoded(pathname);
+  if (plain === INTERNAL || plain.startsWith(`${INTERNAL}/`)) {
     return NextResponse.rewrite(new URL("/_not-found", request.url), { status: 404 });
   }
 
@@ -42,6 +71,10 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // skip static assets and the API proxy
-  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|icon.png|products|brand|cursors).*)"],
+  matcher: [
+    // skip static assets and the API
+    "/((?!api|_next/static|_next/image|favicon.ico|icon.png|products|brand|cursors).*)",
+    // the API, which limits and logs by visitor (not uploads: large files should pass straight through)
+    "/api/((?!uploads|admin/uploads).*)",
+  ],
 };

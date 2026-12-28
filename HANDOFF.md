@@ -135,6 +135,17 @@ What the setup script made:
 
 **The admin panel** opens only at a secret address (`ADMIN_PATH`), and every admin request is checked on the server. Other people get "not found".
 
+**What protects the site.**
+
+- Every request with data is cleaned first (`backend/src/validate.js`): hidden characters go, database commands and odd nesting are refused. What admins save is checked field by field against the `SAVED` list there. **A field that isn't in that list is not saved.** On your computer the API then prints a `[validate]` line.
+- Limits per visitor (`backend/src/limits.js`): 600 reads and 120 changes a minute in general, and much less for sign-in, codes, orders, coupons, uploads and the chat. The website passes the visitor's address on, signed with `ADMIN_PATH` (`mirasha/proxy.ts`, checked in `backend/src/client-ip.js`). If that value differs between Vercel and Render, all visitors share one limit.
+- The browser only loads what the list in `mirasha/next.config.ts` allows (`CSP`). Photos and videos may come from any https address. A new outside script, embedded page or service must be added there, otherwise it stays blank and the console says "Content Security Policy".
+- An address that comes from a link or from the assistant goes through `safePath` (`mirasha/lib/safe-path.ts`). Cells of CSV files go through `csvCell` (`mirasha/lib/csv.ts`).
+- Two requests at the same moment can't both create the same account, review, request or order number: such steps wait in a `queue()` (`backend/src/turn.js`). It works inside one running server, so keep the API on one instance in Render.
+- Signing out ends the session on the server too, and removes the payment link and delivery address from the browser (`PERSONAL` in `mirasha/components/providers/AuthProvider.tsx`). Anything new that is kept in the browser about a person belongs in that list.
+- Answers of the API are never cached by browsers or hosts (`Cache-Control: private, no-store`), except uploaded photos and videos.
+- The live API stops when it can't reach its database or has no `JWT_SECRET`. It never carries on with local files.
+
 **Order IDs** are the same text on the website, in the database and in Shopify: `#` and 8 characters, such as `#MW001017`. Shopify makes the number; the text in front of it is set in Shopify under Settings, General, Order ID. The number grows and the letters give way, so the length stays the same:
 
 | Order number | Prefix to set in Shopify | Example |
@@ -187,6 +198,7 @@ What the setup script made:
 | `src/data/` | The first products, texts, coupons and articles |
 | `src/auth.js`, `src/otp.js` | Sign-in, admin rights, SMS codes |
 | `src/orders.js`, `src/reviews.js`, `src/addresses.js` | Rules for orders and order IDs, reviews, addresses |
+| `src/validate.js`, `src/limits.js`, `src/client-ip.js` | What may come in, how often, and from whom. See section 4 |
 | `src/uploads.js` | Uploaded photos and videos |
 | `src/audit.js` | The activity log |
 | `src/shopify*.js` | Everything about Shopify, see section 7 |
@@ -244,13 +256,15 @@ Never rename an existing `k`. The text an admin saved under it would disappear.
 2. Admin forms: `components/admin/schemas.ts` and `components/edit/ItemEditor.tsx`.
 3. Shopify: a line in `FIELDS` in `backend/src/shopify-fields.js` creates the box in Shopify and keeps both sides equal.
 4. Mira: `backend/src/ai/tools.js`, if she should know it.
-5. Older products don't have the field. The page must look right without it.
+5. Its line under `products` in `SAVED` in `backend/src/validate.js`. Without it the field is not saved.
+6. Older products don't have the field. The page must look right without it.
 
 ### Add a setting
 
 1. A default in `backend/src/data/content.js` (`settings`). It is added to the live settings at the next start.
 2. Its name in `PUBLIC_SETTINGS` in `backend/src/routes/content.js`, if the website needs it.
 3. The type in `lib/types.ts` and the input in `Settings` in `components/admin/AdminSections.tsx`.
+4. Its line under `settings` in `SAVED` in `backend/src/validate.js`. Without it the setting is not saved.
 
 ### Change an email address, phone number or link shown on the site
 
@@ -435,7 +449,10 @@ Tips:
 | Hydration error in the console | Often a browser extension. Try a private window. If it stays, something renders differently on the server: dates without a time zone, random values, `window` |
 | `package.json` suddenly contains `"mirasha-store": "file:.."` | Caused by `npm --prefix mirasha install`. Remove the line and don't commit it: it can break the live build. To install, use `npm run install:all`, or go into the folder first |
 | Strange errors after pulling | `npm run install:all`, then delete `mirasha/.next` and start again |
-| Tests fail straight away | Ports 4197 to 4199 and 4294 to 4299 must be free. Run only one `npm test` at a time |
+| Something saved in the admin panel is gone after reloading | The field is missing in `SAVED` in `backend/src/validate.js` |
+| An embedded video, map or script stays blank, the console says "Content Security Policy" | Add its address to `CSP` in `mirasha/next.config.ts` |
+| "Too many requests" while testing | Wait a minute (sign-in: 15 minutes), or restart the local API |
+| Tests fail straight away | Ports 4197 to 4199 and 4293 to 4299 must be free. Run only one `npm test` at a time |
 | The live site is slow at first | The API may have been asleep on its hosting plan. It wakes up with the first visit |
 
 ---
@@ -479,11 +496,11 @@ You need none of the live values. This list is for understanding the code. `.env
 | `CLIENT_ORIGIN` | Website addresses that may call the API, separated by commas |
 | `JWT_SECRET` | Signs the sessions, 32 characters or more. Changing it signs everybody out |
 | `ADMIN_ACCOUNTS` | `email:first password`, separated by commas. Created at start if missing |
-| `ADMIN_EMAILS` | More emails with admin rights |
+| `ADMIN_EMAILS` | More emails with admin rights. The account must exist already: nobody can register with an admin's email |
 | `ADMIN_PATH` | Secret part of the admin address. The same on the website |
 | `PUBLIC_SITE_URL` | The website's address, for clearing its kept pages |
 | `PUBLIC_API_URL` | This API's address, for Shopify's notifications. Known by itself on Render |
-| `ANTHROPIC_API_KEY`, `CHAT_MODEL` | Mira |
+| `ANTHROPIC_API_KEY`, `CHAT_MODEL`, `CHAT_DAILY_LIMIT` | Mira. The limit is the number of AI answers per day for the whole site (1500), after that she gives simple answers |
 | `SHOPIFY_STORE_DOMAIN`, `SHOPIFY_API_VERSION` | Which shop |
 | `SHOPIFY_STOREFRONT_PRIVATE_TOKEN` or `SHOPIFY_STOREFRONT_TOKEN` | Payment page |
 | `SHOPIFY_CLIENT_ID`, `SHOPIFY_CLIENT_SECRET` | The sync |

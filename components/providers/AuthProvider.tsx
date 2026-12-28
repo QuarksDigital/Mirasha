@@ -57,6 +57,18 @@ interface AuthContextValue extends Session {
 const AuthContext = createContext<AuthContextValue | null>(null);
 const SIGNED_OUT: Session = { user: null, isAdmin: false };
 
+// What this browser remembers about the person: the payment page (with their name and address), where to
+// deliver, and an item being bought. The next person on a shared computer must not find it.
+const PERSONAL = ["mirasha-last-checkout", "mirasha-deliver-to", "mirasha-buy-now", "mirasha-pending-add"];
+function forgetPerson() {
+  try {
+    for (const key of PERSONAL) {
+      localStorage.removeItem(key);
+      sessionStorage.removeItem(key);
+    }
+  } catch {}
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session>(SIGNED_OUT);
   const [loading, setLoading] = useState(true);
@@ -97,6 +109,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       },
       logout: async () => {
         await postJSON("/auth/logout", {});
+        forgetPerson();
         setSession(SIGNED_OUT);
       },
     };

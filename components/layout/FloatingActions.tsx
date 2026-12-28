@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Pop, Presence } from "@/components/ui/Motion";
+import { safePath } from "@/lib/safe-path";
 
 type Msg = { role: "user" | "assistant"; content: string; buttons?: { label: string; url: string }[]; error?: boolean };
 
@@ -14,7 +15,7 @@ const SUGGESTIONS = {
 };
 
 /** Links the assistant writes itself may only stay on this website or open WhatsApp and Instagram. */
-const inside = (href: string) => /^\/(?![/\\])/.test(href);
+const inside = (href: string) => safePath(href) !== null;
 const known = (href: string) => /^https:\/\/(wa\.me|(www\.)?instagram\.com)\//.test(href);
 
 /** Tiny, safe markdown: [links](/path), **bold**, and "- " bullet lists. */

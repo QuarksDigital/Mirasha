@@ -7,6 +7,7 @@ import { useAuth, type Session } from "@/components/providers/AuthProvider";
 import Logo from "@/components/layout/Logo";
 import Field from "@/components/ui/Field";
 import { getJSON, postJSON } from "@/lib/client-api";
+import { safePath } from "@/lib/safe-path";
 import PhoneCode from "./PhoneCode";
 import Notice from "@/components/ui/Notice";
 import { toast } from "@/lib/feedback";
@@ -36,8 +37,7 @@ export default function AuthForm({ whatsappNumber }: { whatsappNumber?: string }
   const [fields, setFields] = useState({ name: "", phone: "", email: "", password: "", confirm: "" });
   const setField = (k: keyof typeof fields) => (e: React.ChangeEvent<HTMLInputElement>) => setFields((f) => ({ ...f, [k]: e.target.value }));
   const reason = params.get("reason");
-  const next = params.get("next");
-  const safeNext = next && /^\/(?![/\\])/.test(next) ? next : "/account";
+  const safeNext = safePath(params.get("next")) ?? "/account";
 
   useEffect(() => {
     getJSON<{ otp: boolean }>("/auth/config")

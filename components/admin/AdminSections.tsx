@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { deleteJSON, getJSON, patchJSON, postJSON, putJSON } from "@/lib/client-api";
+import { csvCell } from "@/lib/csv";
 import { formatPrice } from "@/lib/format";
 import { REQUEST_LABEL, REQUEST_STATUS, STATUS_LABEL } from "@/lib/orders";
 import ResourceManager from "./ResourceManager";
@@ -200,7 +201,7 @@ export function Orders() {
     const rows = [["Order", "Date", "Status", "Customer", "Phone", "Email", "City", "Pincode", "Items", "Total"]].concat(
       data.orders.map((o) => [o.orderNumber, o.createdAt.slice(0, 10), o.status, o.customer?.name, o.customer?.phone, o.customer?.email ?? "", o.shippingAddress?.city, o.shippingAddress?.pincode, o.items.map((i) => `${i.quantity}x ${i.name}`).join("; "), String(o.total)])
     );
-    const csv = rows.map((r) => r.map((c) => `"${String(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+    const csv = rows.map((r) => r.map(csvCell).join(",")).join("\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
     a.download = `mirasha-orders-${new Date().toISOString().slice(0, 10)}.csv`;
@@ -454,7 +455,7 @@ export function Subscribers() {
 
   const exportCsv = () => {
     const rows = [["email", "status", "source", "subscribed_at"], ...all.map((s) => [s.email, s.status, s.source ?? "", s.subscribedAt])];
-    const csv = rows.map((r) => r.map((v) => `"${String(v).replaceAll('"', '""')}"`).join(",")).join("\r\n");
+    const csv = rows.map((r) => r.map(csvCell).join(",")).join("\r\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const a = Object.assign(document.createElement("a"), { href: url, download: `mirasha-subscribers-${new Date().toISOString().slice(0, 10)}.csv` });
     a.click();

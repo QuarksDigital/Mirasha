@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { cacheLife, cacheTag } from "next/cache";
 import type { Category, Offer, Post, Product, Review, SiteSettings, Testimonial, Video } from "./types";
 import { API_URL } from "./config";
@@ -9,9 +10,15 @@ export const CMS_TAG = "cms";
 
 type Result<T> = { ok: true; data: T } | { ok: false };
 
+/** Tells the API that this is the website building its pages, so visitors' limits don't apply (backend/src/limits.js). */
+function fromSite(): Record<string, string> {
+  const secret = process.env.ADMIN_PATH?.trim();
+  return secret ? { "x-mirasha-site": createHmac("sha256", secret).update("website").digest("hex") } : {};
+}
+
 async function get<T>(path: string): Promise<Result<T>> {
   try {
-    const res = await fetch(`${API_URL}/api${path}`);
+    const res = await fetch(`${API_URL}/api${path}`, { headers: fromSite() });
     if (!res.ok) return { ok: false };
     return { ok: true, data: (await res.json()) as T };
   } catch {
@@ -168,7 +175,7 @@ export async function getPageContent(): Promise<Record<string, unknown>> {
 /** Whether the API is reachable (shown in the admin bar). */
 export async function apiHealth(): Promise<{ ok: boolean; store?: string }> {
   try {
-    const res = await fetch(`${API_URL}/api/health`, { cache: "no-store", signal: AbortSignal.timeout(3000) });
+    const res = await fetch(`${API_URL}/api/health`, { headers: fromSite(), cache: "no-store", signal: AbortSignal.timeout(3000) });
     return res.ok ? await res.json() : { ok: false };
   } catch {
     return { ok: false };

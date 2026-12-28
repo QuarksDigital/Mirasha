@@ -4,7 +4,37 @@ import type { NextConfig } from "next";
 // cookie is first-party on www.mirasha.in); Next forwards those requests here.
 const BACKEND_URL = process.env.BACKEND_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
+// What a page may load and who may show it. Photos and videos may come from any https address, because admins can
+// paste links; scripts only from this website, and forms and requests go nowhere else.
+const dev = process.env.NODE_ENV === "development";
+const CSP = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "media-src 'self' blob: https:",
+  "font-src 'self' data:",
+  `connect-src 'self' data: blob:${dev ? " ws:" : ""}`,
+  "worker-src 'self' blob:",
+  "frame-src https://www.youtube-nocookie.com https://www.youtube.com https://www.instagram.com",
+  "frame-ancestors 'none'",
+  "form-action 'self'",
+  "base-uri 'self'",
+  "object-src 'none'",
+].join("; ");
+const SECURITY_HEADERS = [
+  { key: "Content-Security-Policy", value: CSP },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
+];
+
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
+  // the API sends its own
+  headers: () => [{ source: "/((?!api/).*)", headers: SECURITY_HEADERS }],
   experimental: {
     agentFeedback: true,
     // admin uploads (product photos, reel videos) pass through the /api proxy - matches the API's 80 MB limit

@@ -68,6 +68,7 @@ export default function SearchBox({ className = "" }: { className?: string }) {
           type="search"
           enterKeyHint="search"
           autoComplete="off"
+          maxLength={200}
           placeholder="Search products"
           aria-label="Search products"
           role="combobox"

@@ -38,5 +38,8 @@ Next.js 16 (App Router, Cache Components), React 19, TypeScript, Tailwind 4, GSA
 - Server reads of the API live in `lib/api.ts`, each with `"use cache"` and `cacheTag(CMS_TAG)`. Browser calls use `lib/client-api.ts` (same address, `/api/*`), which also clears that cache after an admin change.
 - `lib/semantic.js` and `../backend/src/ai/semantic.js` must stay identical. Change both.
 - `lib/catalogue.json` and `lib/content.json` are generated: edit `../backend/src/data/` and run `node scripts/sync-catalogue.mjs`.
+- The browser only loads what `CSP` in `next.config.ts` allows. A new outside script, embed or service must be added there.
+- A link target from the address bar or the assistant goes through `safePath` (`lib/safe-path.ts`), a CSV cell through `csvCell` (`lib/csv.ts`).
+- `proxy.ts` signs the visitor's address for the API. Server reads of the API send `fromSite()` (`lib/api.ts`), otherwise they count as one visitor.
 - Photos uploaded by admins need `unoptimized={isUploaded(src)}` on `next/image`.
 - `/panel-internal` must keep answering 404 when opened directly. The admin panel opens only at the secret address (`proxy.ts`).

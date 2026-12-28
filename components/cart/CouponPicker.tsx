@@ -90,6 +90,7 @@ export default function CouponPicker({ items, value, onChange, applied, message 
                 if (typed.trim()) choose(typed.trim());
               }}
               aria-label="Coupon code"
+              maxLength={60}
               placeholder="Have another code?"
               className="field !h-10 uppercase placeholder:normal-case"
             />
