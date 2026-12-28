@@ -29,6 +29,15 @@ export function proxy(request: NextRequest) {
     return res;
   }
 
+  // categories used to be /shop?category=<slug>; now each has its own page
+  const category = pathname === "/shop" ? request.nextUrl.searchParams.get("category") : null;
+  if (category && /^[\w-]+$/.test(category)) {
+    const url = request.nextUrl.clone();
+    url.pathname = `/shop/${category}`;
+    url.searchParams.delete("category");
+    return NextResponse.redirect(url, 308);
+  }
+
   return NextResponse.next();
 }
 

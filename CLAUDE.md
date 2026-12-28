@@ -28,6 +28,8 @@ Next.js 16 (App Router, Cache Components), React 19, TypeScript, Tailwind 4, GSA
 - Colours are the tokens at the top of `app/globals.css` (`bg-brand`, `text-gold`, `border-line`, `bg-bone`...). Page width: `container-x`, plus `container-wide` where a section should be wider (home page, footer).
 - Text on marketing pages goes through `<T k="page.section.name" d="Default text" />` so admins can edit it on the page. Never rename an existing `k`: the saved text would be lost.
 - Searching waits 1.5 seconds after the last key (`lib/debounce.ts`); Enter searches at once.
+- "Reduce motion" on the visitor's computer must not break the opening scene: Lenis keeps `respectReducedMotion: false` (`components/providers/SmoothScroll.tsx`), otherwise the scene jumps past in one frame.
+- Titles, descriptions and structured data of products are made automatically in `lib/product-seo.ts` and `lib/seo.ts`. New pages use `pageMeta(...)`.
 - Dates are shown in Indian time: pass `timeZone: "Asia/Kolkata"`.
 - The page has its own scroll bar and smooth scrolling (Lenis). Give inner scrolling areas `data-lenis-prevent`.
 

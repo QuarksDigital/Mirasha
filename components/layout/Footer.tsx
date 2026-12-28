@@ -30,6 +30,7 @@ const COLUMNS = [
       { href: "/policies/privacy", label: "Privacy policy" },
       { href: "/policies/terms", label: "Terms of use" },
       { href: "/contact", label: "Contact us" },
+      { href: "/faq", label: "Questions and answers" },
     ],
   },
 ];

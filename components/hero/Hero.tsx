@@ -141,17 +141,20 @@ export default function Hero() {
       // and scrolling back would leave layers stuck (the "white hero" bug).
       const copy = q("[data-hero-copy]");
       const canvas = q("[data-hero-canvas]");
+      const leaves = q("[data-hero-leaves]");
       const white = q("[data-hero-white]");
       const black = q("[data-hero-black]");
       const reveal = q("[data-reveal-item]");
       gsap.set(copy, { autoAlpha: 1, y: 0 });
       gsap.set(canvas, { autoAlpha: 1 });
+      gsap.set(leaves, { scale: 1 });
       gsap.set([white, black], { autoAlpha: 0, yPercent: 0 });
       gsap.set(reveal, { autoAlpha: 0, y: 40 });
       const at = { immediateRender: false };
 
       tl.to({}, { duration: 1 }, 0)
         .fromTo(copy, { autoAlpha: 1, y: 0 }, { ...at, autoAlpha: 0, y: -24, duration: T.copyOut[1] - T.copyOut[0] }, T.copyOut[0])
+        .fromTo(leaves, { scale: 1 }, { ...at, scale: 1.1, duration: 0.2 }, 0) // PillScene's own wall covers it from 0.03 to 0.2
         .fromTo(white, { autoAlpha: 0 }, { ...at, autoAlpha: 1, duration: T.white[1] - T.white[0] }, T.white[0])
         .fromTo(black, { autoAlpha: 0 }, { ...at, autoAlpha: 1, duration: T.black[1] - T.black[0] }, T.black[0])
         .fromTo([canvas, white], { autoAlpha: 1 }, { ...at, autoAlpha: 0, duration: 0.001 }, T.black[1])
@@ -242,6 +245,11 @@ export default function Hero() {
 
       {/* Layer 1 - the Ashwagandha bottle */}
       <div data-hero-canvas className="absolute inset-0 bg-black">
+        {/* seen through the canvas while the bottle stands */}
+        <picture data-hero-leaves className="pointer-events-none absolute inset-0">
+          <source media="(orientation: portrait)" srcSet="/brand/hero-botanical-phone.webp" />
+          <img src="/brand/hero-botanical.webp" alt="" width={1920} height={1080} decoding="async" className="h-full w-full object-cover" />
+        </picture>
         <WithoutScene onFail={markSceneReady}>
           <PillScene progress={progress} onPillClick={play} active={active} onReady={markSceneReady} />
         </WithoutScene>

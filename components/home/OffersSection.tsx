@@ -47,7 +47,7 @@ export default async function OffersSection() {
           <>
             <div data-reveal className="mb-8 mt-20 flex items-baseline justify-between gap-4">
               <T as="h3" k="home.offers.combos" d="Combos" className="headline text-3xl md:text-4xl" />
-              <Link href="/shop?category=combos" className="link text-[17px]">
+              <Link href="/shop/combos" className="link text-[17px]">
                 <T k="home.offers.combos.link" d="All combos ›" />
               </Link>
             </div>

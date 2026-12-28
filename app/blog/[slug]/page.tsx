@@ -7,7 +7,7 @@ import ProductCard from "@/components/product/ProductCard";
 import ReadingProgress from "@/components/blog/ReadingProgress";
 import Reveal from "@/components/ui/Reveal";
 import { getPost, getPosts, getProducts } from "@/lib/api";
-import { articleLd, jsonLd, pageMeta } from "@/lib/seo";
+import { articleLd, breadcrumbLd, jsonLd, pageMeta } from "@/lib/seo";
 import { isUploaded } from "@/lib/upload";
 
 export async function generateStaticParams() {
@@ -41,7 +41,7 @@ async function Article({ params }: { params: PageProps<"/blog/[slug]">["params"]
 
   return (
     <article className="pt-[var(--nav)]">
-      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(articleLd(post))} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(articleLd(post, related), breadcrumbLd([{ name: "The journal", path: "/blog" }, { name: post.title, path: `/blog/${post.slug}` }]))} />
       <ReadingProgress />
       <Reveal as="section" className="container-x grid items-center gap-10 pb-16 pt-8 md:grid-cols-[1.1fr_1fr] md:gap-16 md:pt-10">
         <div>
@@ -59,7 +59,7 @@ async function Article({ params }: { params: PageProps<"/blog/[slug]">["params"]
           </p>
         </div>
         <div data-reveal className="relative aspect-[5/6] overflow-hidden rounded-[36px] bg-bone">
-          <Image src={post.cover} unoptimized={isUploaded(post.cover)} alt="" fill preload sizes="(min-width: 768px) 45vw, 100vw" className="object-cover" />
+          <Image src={post.cover} unoptimized={isUploaded(post.cover)} alt={post.title} fill preload sizes="(min-width: 768px) 45vw, 100vw" className="object-cover" />
         </div>
       </Reveal>
 

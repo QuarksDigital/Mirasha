@@ -158,9 +158,9 @@ What the setup script made:
 | `app/panel-internal/` | The admin panel's page (hidden, see `proxy.ts`) |
 | `components/home/` | The sections of the home page, in the order listed in `app/page.tsx` |
 | `components/hero/` | The 3D opening scene |
-| `components/layout/` | Header, footer, search box, address picker, cart drawer, chat and WhatsApp buttons, loading screen |
+| `components/layout/` | Header, footer, search box, cart drawer, chat and WhatsApp buttons, loading screen |
 | `components/product/` | Product card and row, photos, reviews, badges |
-| `components/shop/` | Shop page with filters |
+| `components/shop/` | Shop page with filters. Each category has its own page, `/shop/<category>` |
 | `components/cart/` | Cart, coupons, both checkouts |
 | `components/account/` | Sign-in and everything in My account. The first tab is `Overview` and `OverviewMore` in `AccountSections.tsx` |
 | `components/admin/` | Admin panel. `schemas.ts` lists the fields of each form |
@@ -171,7 +171,8 @@ What the setup script made:
 | `lib/client-api.ts` | Calling the API from the browser |
 | `lib/types.ts` | The shape of products, orders, settings |
 | `lib/policies.ts` | The website's own policy texts |
-| `lib/seo.ts`, `app/sitemap.ts`, `app/robots.ts` | Search engines and link previews |
+| `lib/seo.ts`, `lib/product-seo.ts`, `app/sitemap.ts`, `app/robots.ts` | Search engines and link previews, see "Search engines and AI assistants" in section 6 |
+| `app/feeds/google.xml/`, `app/llms.txt/`, `app/llms-full.txt/` | The product list for Google Merchant Center, and the shop in plain text for AI assistants |
 | `lib/semantic.js` | Search that understands everyday and Hindi words. **Same file as in the API** |
 | `public/` | Logo, cursors, product photos |
 | `scripts/` | Workspace setup, the built-in copy, combo pictures |
@@ -190,12 +191,14 @@ What the setup script made:
 | `src/audit.js` | The activity log |
 | `src/shopify*.js` | Everything about Shopify, see section 7 |
 | `src/site-refresh.js` | Tells the website to drop its kept pages |
-| `src/ai/` | Mira: what she can look up (`tools`), what she knows about the site (`site-guide`), the buttons she may show (`pages`), answers without a key (`basic`) |
+| `src/whatsapp.js`, `src/whatsapp-menu.js` | The WhatsApp bot, see "WhatsApp bot" in section 6 |
+| `src/indexnow.js` | Tells Bing and other search engines about new and changed pages |
+| `src/ai/` | Mira: the conversation (`mira`), what she can look up (`tools`), what she knows about the site (`site-guide`), the buttons she may show (`pages`), answers without a key (`basic`) |
 | `tests/` | The automatic checks, see section 8 |
 
 ### Data collections
 
-`products`, `categories`, `offers`, `coupons`, `posts` (journal), `testimonials`, `videos`, `knowledge` (extra texts for Mira), `settings`, `page_content` (texts edited on the page), `users`, `orders`, `reviews`, `review_photos`, `subscribers`, `audit_logs`, `chat_logs`, `otps`, and for the sync `shopify_sync`, `shopify_coupons`, `removed_orders`.
+`products`, `categories`, `offers`, `coupons`, `posts` (journal), `testimonials`, `videos`, `knowledge` (extra texts for Mira), `settings`, `page_content` (texts edited on the page), `users`, `orders`, `reviews`, `review_photos`, `subscribers`, `audit_logs`, `chat_logs`, `whatsapp_chats`, `search_notices` (what search engines were told), `otps`, and for the sync `shopify_sync`, `shopify_coupons`, `removed_orders`.
 
 ---
 
@@ -252,6 +255,35 @@ Never rename an existing `k`. The text an admin saved under it would disappear.
 ### Change an email address, phone number or link shown on the site
 
 It is probably a setting. Look in the admin panel before changing code.
+
+### Search engines and AI assistants
+
+Nothing has to be done for a new product. As soon as it is saved, here or in Shopify, it gets its title and description for search results, price, stock and reviews in the form Google reads, a place in the sitemap, in the product feed and in `llms.txt`, and Bing is told about it. Change how that text is made in `lib/product-seo.ts`. For a single product, fill in "Search title" and "Search description" in the admin panel or in Shopify.
+
+- Each new page needs `pageMeta(...)`, and structured data from `lib/seo.ts` if a fitting kind exists.
+- State only facts the page also shows. Google punishes invented reviews, prices and health claims.
+- Pages are rebuilt after a change; old `/shop?category=x` addresses lead to `/shop/x` (`proxy.ts`).
+
+Steps for the owner, once: add the site to Google Search Console and Bing Webmaster Tools, put their codes in the admin panel under Settings, and submit `https://www.mirasha.in/sitemap.xml`. In Google Merchant Center, add `https://www.mirasha.in/feeds/google.xml` as a product feed.
+
+### WhatsApp bot
+
+Customers write to the shop's number and get a menu: products by category or need, offers, their orders, help, a person. Typed questions go to Mira. The team reads and answers in the admin panel, tab WhatsApp.
+
+- Menus and texts: `backend/src/whatsapp-menu.js`. Sending, limits and rules: `backend/src/whatsapp.js`.
+- One tap gives one message, because Meta charges for messages after a free monthly amount.
+- Orders are shown only for the number that is writing. Never look one up from a number or name that somebody typed.
+- WhatsApp allows free answers only within 24 hours of the customer's last message.
+- After "Talk to a person" or an answer by the team, the bot is quiet in that chat for 24 hours, or until the customer sends "menu".
+
+Switching it on (the owner does this):
+
+1. On developers.facebook.com create a Business app and add WhatsApp to it.
+2. Add the shop's phone number under WhatsApp, API Setup. A number that is used in the normal WhatsApp app can't simply be used here as well. Ask Meta or a WhatsApp provider about "coexistence", or use a new number.
+3. In Business Settings create a system user with a permanent token (permissions `whatsapp_business_messaging` and `whatsapp_business_management`).
+4. On Render set `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_APP_SECRET` and `WHATSAPP_VERIFY_TOKEN` (any long random text).
+5. In the Meta app under WhatsApp, Configuration: webhook address `https://<the API on Render>/api/whatsapp/webhook`, the same verify token, then subscribe to `messages`.
+6. In the admin panel under Settings, enter this number as the WhatsApp number, so the green button leads to the bot.
 
 ---
 
@@ -403,14 +435,14 @@ Tips:
 | Hydration error in the console | Often a browser extension. Try a private window. If it stays, something renders differently on the server: dates without a time zone, random values, `window` |
 | `package.json` suddenly contains `"mirasha-store": "file:.."` | Caused by `npm --prefix mirasha install`. Remove the line and don't commit it: it can break the live build. To install, use `npm run install:all`, or go into the folder first |
 | Strange errors after pulling | `npm run install:all`, then delete `mirasha/.next` and start again |
-| Tests fail straight away | Ports 4197 to 4199, 4298 and 4299 must be free. Run only one `npm test` at a time |
+| Tests fail straight away | Ports 4197 to 4199 and 4294 to 4299 must be free. Run only one `npm test` at a time |
 | The live site is slow at first | The API may have been asleep on its hosting plan. It wakes up with the first visit |
 
 ---
 
 ## 12. What is unfinished
 
-Known on 23 December 2026. Ask the owner what has been done since.
+Known on 28 December 2026. Ask the owner what has been done since.
 
 **Owner's decisions or accounts, not code:**
 
@@ -420,9 +452,10 @@ Known on 23 December 2026. Ask the owner what has been done since.
 - Order ID prefix `#MW00` in Shopify.
 - "Protected customer data access" for the Shopify app.
 - Keys for Mira (Claude API) and SMS codes (MSG91). Both features are built and switch on when the keys are set on Render.
+- The WhatsApp bot, Google Search Console, Bing and Merchant Center: built, the accounts are missing (section 6).
 - One small real payment as a final test, after Shopify's test mode is off.
 
-**Built, but never tried with the real service:** Mira's answers with a real key, SMS codes, a real payment.
+**Built, but never tried with the real service:** Mira's answers with a real key, SMS codes, the WhatsApp bot, a real payment.
 
 **Not built:** emails from the website itself. Order emails come from Shopify. Newsletter addresses are collected in the admin panel, but nothing is sent.
 
@@ -457,6 +490,7 @@ You need none of the live values. This list is for understanding the code. `.env
 | `SHOPIFY_LOCATION_ID` | Only if stock is kept at a certain location |
 | `SHOPIFY_WEBHOOK_SECRET` | Proves that a message comes from Shopify |
 | `MSG91_AUTH_KEY`, `MSG91_TEMPLATE_ID`, `OTP_DAILY_LIMIT` | SMS codes |
+| `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | The WhatsApp bot |
 | `OTP_TEST` | `true` prints codes in the log. Never works on the live server |
 
 **Website** (`mirasha/.env.local`, live: Vercel)

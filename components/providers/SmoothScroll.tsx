@@ -37,8 +37,10 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
     return () => gsap.ticker.remove(update);
   }, []);
 
+  // respectReducedMotion: with "Reduce motion" on (a setting of the visitor's computer) Lenis turns every
+  // scripted scroll into an instant jump, so the hero flashed past in one frame instead of playing.
   return (
-    <ReactLenis root ref={lenisRef} options={{ autoRaf: false, lerp: 0.09, virtualScroll: runScrollGuard }}>
+    <ReactLenis root ref={lenisRef} options={{ autoRaf: false, lerp: 0.09, virtualScroll: runScrollGuard, respectReducedMotion: false }}>
       {/* Suspense: the URL is unknown while a product page is being prerendered */}
       <Suspense>
         <ScrollSync />

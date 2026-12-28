@@ -2,6 +2,7 @@ import { T } from "@/components/edit/T";
 import Link from "next/link";
 import Reveal from "@/components/ui/Reveal";
 import SectionHead from "@/components/ui/SectionHead";
+import { categoryPath } from "@/lib/shop";
 import type { Category } from "@/lib/types";
 
 const TINTS = ["bg-gold-soft", "bg-brand-soft", "bg-bone"];
@@ -19,7 +20,7 @@ export default function Concerns({ categories }: { categories: Category[] }) {
           {categories.map((c, i) => (
             <Link
               key={c.slug}
-              href={`/shop?category=${c.slug}`}
+              href={categoryPath(c.slug)}
               data-reveal
               className="group flex min-h-48 flex-col justify-between rounded-[28px] bg-paper p-7 transition-shadow duration-300 hover:shadow-[0_8px_30px_rgba(0,0,0,0.06)]"
             >

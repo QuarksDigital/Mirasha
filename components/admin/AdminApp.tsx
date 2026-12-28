@@ -10,6 +10,7 @@ import ActivityLog from "./ActivityLog";
 import ShopifySync from "./ShopifySync";
 import PopupEditor from "./PopupEditor";
 import ProductReviews from "./ProductReviews";
+import WhatsAppChats from "./WhatsAppChats";
 import { RESOURCES } from "./schemas";
 import { Assistant, Customers, Dashboard, Orders, Settings, Subscribers, syncCatalogue } from "./AdminSections";
 import { ask, toast } from "@/lib/feedback";
@@ -29,6 +30,7 @@ const TABS = [
   { id: "videos", label: "Videos" },
   { id: "customers", label: "Customers" },
   { id: "subscribers", label: "Subscribers" },
+  { id: "whatsapp", label: "WhatsApp" },
   { id: "assistant", label: "AI assistant" },
   { id: "settings", label: "Settings" },
   { id: "activity", label: "Activity log" },
@@ -93,6 +95,7 @@ export default function AdminApp() {
   else if (tab === "customers") body = <Customers />;
   else if (tab === "subscribers") body = <Subscribers />;
   else if (tab === "assistant") body = <Assistant />;
+  else if (tab === "whatsapp") body = <WhatsAppChats />;
   else if (tab === "settings") body = <Settings />;
   else if (tab === "shopify") body = <ShopifySync />;
   else if (tab === "popup") body = <PopupEditor />;

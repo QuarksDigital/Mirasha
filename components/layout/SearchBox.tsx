@@ -61,14 +61,14 @@ export default function SearchBox({ className = "" }: { className?: string }) {
       }}
       onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}
     >
-      <div data-origin="search" className="flex h-10 overflow-hidden rounded-xl bg-white text-ink ring-1 ring-black/15 focus-within:ring-2 focus-within:ring-[#c9a45c]">
+      <div data-origin="search" className="flex h-[34px] overflow-hidden rounded-lg bg-white text-ink ring-1 ring-black/15 focus-within:ring-2 focus-within:ring-[#c9a45c]">
         <input
           ref={input}
           value={q}
           type="search"
           enterKeyHint="search"
           autoComplete="off"
-          placeholder="Search products or what you need"
+          placeholder="Search products"
           aria-label="Search products"
           role="combobox"
           aria-expanded={open}
@@ -92,17 +92,17 @@ export default function SearchBox({ className = "" }: { className?: string }) {
             setOpen(true);
             if (rows.length) setAt((n) => (e.key === "ArrowDown" ? (n + 1) % rows.length : n <= 0 ? rows.length - 1 : n - 1));
           }}
-          className="min-w-0 flex-1 bg-transparent px-4 text-[15px] outline-none placeholder:text-[#6b6b6b]"
+          className="min-w-0 flex-1 bg-transparent px-3 text-base outline-none md:text-[13px] placeholder:text-[#6b6b6b]"
         />
-        <button type="submit" aria-label="Search" className="flex w-12 shrink-0 items-center justify-center bg-[#e9b949] text-[#1d1d1f] transition-colors hover:bg-[#dba62e]">
-          <Icon name="search" className="h-5 w-5" />
+        <button type="submit" aria-label="Search" className="flex w-10 shrink-0 items-center justify-center bg-[#e9b949] text-[#1d1d1f] transition-colors hover:bg-[#dba62e]">
+          <Icon name="search" className="h-4 w-4" />
         </button>
       </div>
 
       <Presence>
         {open && (
         // pointer down must not take the focus away before the click lands
-        <Pop from="[data-origin=search]" id={id} role="listbox" aria-label="Suggestions" data-lenis-prevent onMouseDown={(e) => e.preventDefault()} className="absolute inset-x-0 top-full z-10 mt-2 max-h-[70svh] overflow-y-auto overscroll-contain rounded-2xl border border-line bg-white p-2 text-ink shadow-2xl">
+        <Pop from="[data-origin=search]" id={id} role="listbox" aria-label="Suggestions" data-lenis-prevent onMouseDown={(e) => e.preventDefault()} className="absolute inset-x-0 top-full z-10 mt-2 md:left-auto md:w-[420px] max-h-[70svh] overflow-y-auto overscroll-contain rounded-2xl border border-line bg-white p-2 text-ink shadow-2xl">
           {!typed && <p className="px-3 py-2 text-xs font-medium text-muted">What are you looking for?</p>}
           {rows.map((r, i) => (
             <div key={r.href} id={`${id}-${i}`} role="option" aria-selected={at === i} onMouseEnter={() => setAt(i)} onClick={() => go(r.href, r.text)} data-cursor="hand" className={`flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2 ${at === i ? "bg-bone" : ""}`}>

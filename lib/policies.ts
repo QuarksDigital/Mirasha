@@ -41,7 +41,7 @@ export const POLICIES: { slug: string; key: PolicyKey; title: string; descriptio
     text: (s) => [
       ["What we collect", "Your name, email, mobile number and addresses, the orders you place, and messages you send us. Your payment details are handled by our payment partners; we never see or store your card number."],
       ["Why we use it", "To deliver your orders, keep you signed in, answer your questions and, if you subscribed, tell you about offers."],
-      ["Our chat assistant", "Mira, the assistant on this website, is automated. Questions you ask it, and the order or account details needed to answer them, are processed by our AI provider. We keep the questions to improve our answers, so please don't write passwords, card numbers or codes there."],
+      ["Our chat assistant", "Mira, the assistant on this website and on WhatsApp, is automated. Questions you ask it, and the order or account details needed to answer them, are processed by our AI provider. We keep the questions to improve our answers, and our WhatsApp chats so the team can help you, so please don't write passwords, card numbers or codes there."],
       ["Who we share it with", "Only the services that need it to run the shop, such as payment, delivery, messaging and hosting providers. We don't sell your data."],
       ["Your choices", `You can change your details under My account at any time. To get a copy of your data or have your account deleted, write to ${s.supportEmail || "us"}.`],
     ],

@@ -51,6 +51,10 @@ export interface Product {
   /** categories besides `category` */
   collections?: string[];
   onHome?: boolean;
+  /** replace the automatic title and description for search engines (lib/product-seo.ts) */
+  seoTitle?: string;
+  seoDescription?: string;
+  updatedAt?: string;
   /** items included in a combo */
   components?: { slug: string; name: string; sku: string; label: string; quantity: number }[];
 }
@@ -109,6 +113,7 @@ export interface Post {
   readMinutes: number;
   relatedProducts?: string[];
   publishedAt: string;
+  updatedAt?: string;
   sections?: PostSection[];
 }
 
@@ -151,6 +156,8 @@ export interface SiteSettings {
   returnWindow?: string;
   damageWindow?: string;
   refundTime?: string;
+  googleVerification?: string;
+  bingVerification?: string;
   popup?: Popup | null;
 }
 

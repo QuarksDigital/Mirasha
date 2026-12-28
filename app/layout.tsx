@@ -22,7 +22,10 @@ const cormorant = Cormorant_Garamond({ variable: "--font-serif", subsets: ["lati
 const DESCRIPTION =
   "Mirasha is a premium Ayurvedic and modern wellness range: Shilajit resin and gummies, multivitamin and magnesium gummies, collagen, vitamin B12, apple cider vinegar tablets, rosemary oil and combos. Delivered across India.";
 
-export const metadata: Metadata = {
+/** The code from Search Console or Bing, or the whole <meta> tag it comes in. */
+const code = (v?: string) => (/content=["']([^"']+)/.exec(v ?? "")?.[1] ?? v ?? "").trim();
+
+const BASE: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: "Mirasha - The Art of Inner Harmony", template: "%s - Mirasha" },
   description: DESCRIPTION,
@@ -39,6 +42,13 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
+export async function generateMetadata(): Promise<Metadata> {
+  const s = await getSettings();
+  const google = code(s.googleVerification);
+  const bing = code(s.bingVerification);
+  return { ...BASE, ...((google || bing) && { verification: { ...(google && { google }), ...(bing && { other: { "msvalidate.01": bing } }) } }) };
+}
+
 // Development only: antivirus extensions (Bitdefender's "bis_" marks) write attributes into the page before React
 // starts, and React then reports each one as a hydration error. Take them off again while the page loads.
 const DROP_EXTENSION_MARKS = `(function(){
@@ -54,7 +64,7 @@ const DROP_EXTENSION_MARKS = `(function(){
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const [settings, pageContent] = await Promise.all([getSettings(), getPageContent()]);
   return (
-    <html lang="en" suppressHydrationWarning className={`${inter.variable} ${interTight.variable} ${cormorant.variable} antialiased`}>
+    <html lang="en-IN" suppressHydrationWarning className={`${inter.variable} ${interTight.variable} ${cormorant.variable} antialiased`}>
       {/* suppressHydrationWarning: browser extensions inject attributes before React loads */}
       <body className="min-h-screen" suppressHydrationWarning>
         {process.env.NODE_ENV === "development" && <script dangerouslySetInnerHTML={{ __html: DROP_EXTENSION_MARKS }} />}

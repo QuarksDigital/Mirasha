@@ -401,6 +401,7 @@ function Bottle({ progress, onPillClick, onLabel, tiltRef }: SceneProps & { onLa
   const rig = useRef<THREE.Group>(null!); // position + scale (rise to centre)
   const cap = useRef<THREE.Group>(null!);
   const look = useRef({ x: 0, y: 0 }); // smoothed pointer, for the bottle turning towards the mouse
+  const wall = useRef<THREE.MeshBasicMaterial>(null!);
   const floorGlow = useRef<THREE.MeshBasicMaterial>(null!);
   const floorShadow = useRef<THREE.ShadowMaterial>(null!);
   const [hovered, setHovered] = useState(false);
@@ -437,6 +438,9 @@ function Bottle({ progress, onPillClick, onLabel, tiltRef }: SceneProps & { onLa
     const reach = hovered ? 1 : 0.55;
     look.current.x = THREE.MathUtils.lerp(look.current.x, state.pointer.x * reach * idle, 0.06);
     look.current.y = THREE.MathUtils.lerp(look.current.y, state.pointer.y * reach * idle, 0.06);
+    // the picture behind the standing bottle is part of the page (Hero); the plain wall covers it as the bottle lifts,
+    // because the pour and the lens blur need one
+    wall.current.opacity = smoothstep(0.03, 0.2, p);
     floorGlow.current.opacity = idle;
     floorShadow.current.opacity = 0.55 * idle;
     const out = smoothstep(0.29, 0.42, p);
@@ -462,7 +466,7 @@ function Bottle({ progress, onPillClick, onLabel, tiltRef }: SceneProps & { onLa
     <>
       <mesh position={[0, 0, -8]} scale={[60, 60, 1]}>
         <planeGeometry />
-        <meshBasicMaterial map={backdrop} toneMapped={false} />
+        <meshBasicMaterial ref={wall} map={backdrop} transparent opacity={0} depthWrite={false} toneMapped={false} />
       </mesh>
 
       <group ref={rig} scale={baseScale}>

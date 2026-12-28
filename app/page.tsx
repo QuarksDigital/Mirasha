@@ -19,11 +19,10 @@ import { jsonLd, organizationLd, pageMeta } from "@/lib/seo";
 export const metadata: Metadata = {
   ...pageMeta({
     path: "/",
-    title: "Mirasha - The Art of Inner Harmony",
+    title: "Mirasha: Shilajit, Ayurvedic and wellness products online",
     description:
       "Mirasha is a premium Ayurvedic and modern wellness range: Shilajit resin and gummies, multivitamin and magnesium gummies, collagen, vitamin B12, apple cider vinegar tablets, rosemary oil and combos. Delivered across India.",
   }),
-  title: { absolute: "Mirasha - The Art of Inner Harmony" },
 };
 
 export default async function Home() {
@@ -37,19 +36,19 @@ export default async function Home() {
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(organizationLd())} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(...organizationLd(settings))} />
       {settings.popup && <OfferPopup popup={settings.popup} />}
       <Loader />
       <Hero />
       <TrustBar />
       <Bestsellers products={bestsellers} />
+      <TrustedTrails />
       <OffersSection />
       <Spotlight product={spotlight} />
       <Concerns categories={categories} />
       <Process />
       <Stats />
       <Doshas />
-      <TrustedTrails />
       <JournalTeaser />
       <Newsletter />
     </>

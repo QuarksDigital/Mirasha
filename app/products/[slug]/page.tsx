@@ -8,7 +8,9 @@ import Gallery from "@/components/product/Gallery";
 import Reviews from "@/components/product/Reviews";
 import ProductCard from "@/components/product/ProductCard";
 import { getCategories, getProduct, getProducts, getReviews, getSettings } from "@/lib/api";
-import { breadcrumbLd, jsonLd, pageMeta, productLd } from "@/lib/seo";
+import { known, productDescription, productQuestions, productTitle } from "@/lib/product-seo";
+import { breadcrumbLd, faqLd, jsonLd, pageMeta, productLd } from "@/lib/seo";
+import { categoryPath } from "@/lib/shop";
 
 export async function generateStaticParams() {
   const products = await getProducts();
@@ -21,7 +23,7 @@ export async function generateMetadata({ params }: PageProps<"/products/[slug]">
   const data = await getProduct(slug);
   if (!data) return { title: "Product not found", robots: { index: false } };
   const p = data.product;
-  return pageMeta({ path: `/products/${p.slug}`, title: p.name, description: `${p.tagline}. ${p.description.slice(0, 140)}`, image: p.images[0] });
+  return pageMeta({ path: `/products/${p.slug}`, title: productTitle(p), description: productDescription(p), image: p.images[0] });
 }
 
 export default function ProductPage({ params }: PageProps<"/products/[slug]">) {
@@ -45,8 +47,6 @@ function ProductSkeleton() {
   );
 }
 
-const UNFINISHED = /\((placeholder|to be confirmed)\)|to be (added|confirmed)/i;
-
 async function ProductDetails({ params }: { params: PageProps<"/products/[slug]">["params"] }) {
   const { slug } = await params;
   const data = await getProduct(slug);
@@ -54,6 +54,7 @@ async function ProductDetails({ params }: { params: PageProps<"/products/[slug]"
   const { product: p, related } = data;
   const [categories, settings, reviews] = await Promise.all([getCategories(), getSettings(), getReviews(slug)]);
   const category = categories.find((c) => c.slug === p.category);
+  const questions = productQuestions(p);
 
   const facts = [
     ["Brand", p.brand],
@@ -70,14 +71,17 @@ async function ProductDetails({ params }: { params: PageProps<"/products/[slug]"
     ["Marketed by", [settings.businessName, settings.businessAddress].filter(Boolean).join(", ")],
     ["Customer care", [settings.supportPhone, settings.supportEmail].filter(Boolean).join(" · ")],
     ["Product code", p.variants.map((v) => v.sku).join(", ")],
-  ].filter(([, v]) => v && !UNFINISHED.test(v)); // half-filled details stay off the page
+  ].filter(([, v]) => known(v)); // half-filled details stay off the page
 
   return (
     <div className="pt-[var(--nav)]">
-      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(productLd(p))} />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={jsonLd(breadcrumbLd([{ name: "Shop", path: "/shop" }, ...(category ? [{ name: category.name, path: `/shop?category=${category.slug}` }] : []), { name: p.name, path: `/products/${p.slug}` }]))}
+        dangerouslySetInnerHTML={jsonLd(
+          productLd(p, settings, { category: category?.name, reviews }),
+          breadcrumbLd([{ name: "Shop", path: "/shop" }, ...(category ? [{ name: category.name, path: categoryPath(category.slug) }] : []), { name: p.name, path: `/products/${p.slug}` }]),
+          ...(questions.length ? [faqLd(questions)] : [])
+        )}
       />
       <div className="container-x">
         <nav className="flex flex-wrap gap-1.5 pt-6 text-sm text-muted" aria-label="Breadcrumb">
@@ -85,7 +89,7 @@ async function ProductDetails({ params }: { params: PageProps<"/products/[slug]"
           {category && (
             <>
               <span>›</span>
-              <Link href={`/shop?category=${category.slug}`} className="hover:text-ink">{category.name}</Link>
+              <Link href={categoryPath(category.slug)} className="hover:text-ink">{category.name}</Link>
             </>
           )}
           <span>›</span>
@@ -196,12 +200,12 @@ async function ProductDetails({ params }: { params: PageProps<"/products/[slug]"
                 </dl>
               </Block>
 
-              {p.faq.length > 0 && (
+              {questions.length > 0 && (
                 <Block title="Questions">
                   <div className="divide-y divide-line/70 border-y border-line/70">
-                    {p.faq.map((f) => (
+                    {questions.map((f) => (
                       <details key={f.q} className="group">
-                        <summary className="flex cursor-pointer list-none items-center justify-between py-4 font-medium">
+                        <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-medium">
                           {f.q}
                           <span className="text-xl text-muted transition-transform group-open:rotate-45">+</span>
                         </summary>

@@ -58,7 +58,7 @@ export function useSaveDelivery() {
 
 let moving = false;
 
-/** Puts an address typed before signing in on the account. Used once, by the navbar. */
+/** Puts an address typed before signing in on the account. Used once, by the header. */
 export function useKeepTypedAddress() {
   const { user, saveAddress } = useAuth();
   const id = user?._id;

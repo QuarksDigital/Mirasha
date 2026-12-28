@@ -3,13 +3,11 @@ import ProductCard from "@/components/product/ProductCard";
 import CopyCode from "@/components/ui/CopyCode";
 import { getOffers, getProducts } from "@/lib/api";
 import { formatPrice } from "@/lib/format";
-import { pageMeta } from "@/lib/seo";
+import { breadcrumbLd, collectionLd, jsonLd, pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = pageMeta({
-  path: "/offers",
-  title: "Offers & combos",
-  description: "Current Mirasha offers, coupon codes and money-saving wellness combos.",
-});
+const DESCRIPTION = "Current Mirasha offers, coupon codes and money-saving wellness combos, delivered across India.";
+
+export const metadata: Metadata = pageMeta({ path: "/offers", title: "Offers, coupon codes and combos", description: DESCRIPTION });
 
 export default async function OffersPage() {
   const [offers, combos] = await Promise.all([getOffers(), getProducts({ combos: "true" })]);
@@ -17,6 +15,7 @@ export default async function OffersPage() {
 
   return (
     <div className="pt-[var(--nav)]">
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(collectionLd({ path: "/offers", name: "Offers and combos", description: DESCRIPTION, items: combos.map((p) => ({ name: p.name, path: `/products/${p.slug}` })) }), breadcrumbLd([{ name: "Offers", path: "/offers" }]))} />
       <header className="container-x pb-12 pt-8 md:pt-10">
         <p className="eyebrow">Offers</p>
         <h1 className="headline mt-3 text-5xl md:text-7xl">Offers & combos.</h1>

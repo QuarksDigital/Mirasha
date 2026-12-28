@@ -581,6 +581,8 @@ const SETTING_FIELDS: { name: string; label: string; help?: string; type?: "numb
   { name: "gstin", label: "GSTIN" },
   { name: "fssai", label: "FSSAI licence number" },
   { name: "grievanceOfficer", label: "Grievance officer", help: "Name, email and phone" },
+  { name: "googleVerification", label: "Google Search Console code", help: "From Search Console, Verify ownership, HTML tag. Paste the whole tag or only the code" },
+  { name: "bingVerification", label: "Bing Webmaster code", help: "The same, from Bing Webmaster Tools" },
 ];
 
 export function Settings() {

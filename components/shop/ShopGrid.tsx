@@ -1,9 +1,11 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import ProductCard from "@/components/product/ProductCard";
 import { findProducts, productIndex, toSearchProduct } from "@/lib/search";
+import { categoryPath, inCategory } from "@/lib/shop";
 import type { Category, Product } from "@/lib/types";
 import { useTypingPause } from "@/lib/debounce";
 
@@ -14,29 +16,32 @@ const SORTS: Record<string, { label: string; by: (a: Product, b: Product) => num
   name: { label: "Name: A to Z", by: (a, b) => a.name.localeCompare(b.name) },
 };
 
-/** Follows ?category= and ?q= in the address. Kept apart so the products themselves never wait for the URL. */
-function FromUrl({ onChange }: { onChange: (slug: string, q: string) => void }) {
+/** Follows ?q=, ?sort= and ?stock= in the address. Kept apart so the products themselves never wait for the URL. */
+function FromUrl({ onChange }: { onChange: (q: string, sort: string, stock: boolean) => void }) {
   const params = useSearchParams();
-  const slug = params.get("category") ?? "";
   const q = params.get("q") ?? "";
-  useEffect(() => onChange(slug, q), [slug, q, onChange]);
+  const sort = params.get("sort") ?? "";
+  const stock = params.get("stock") === "1";
+  useEffect(() => onChange(q, sort, stock), [q, sort, stock, onChange]);
   return null;
 }
 
-export default function ShopGrid({ products, categories }: { products: Product[]; categories: Category[] }) {
+/** `category` is set on a category's own page (/shop/<category>). */
+export default function ShopGrid({ products, categories, category = "" }: { products: Product[]; categories: Category[]; category?: string }) {
+  const router = useRouter();
   const [q, setQ] = useState("");
-  const [wanted, setWanted] = useState("");
   const [sort, setSort] = useState("featured");
   const [inStock, setInStock] = useState(false);
-  const category = categories.some((c) => c.slug === wanted) ? wanted : "";
-  const follow = useCallback((slug: string, text: string) => {
-    setWanted(slug);
+  const follow = useCallback((text: string, by: string, stock: boolean) => {
     setQ(text);
+    setSort(Object.hasOwn(SORTS, by) ? by : "featured");
+    setInStock(stock);
   }, []);
 
-  const choose = (slug: string) => {
-    setWanted(slug);
-    window.history.replaceState(null, "", slug ? `/shop?category=${encodeURIComponent(slug)}` : "/shop");
+  /** Another category's page, with the search, sorting and stock filter kept. */
+  const pageOf = (slug: string) => {
+    const keep = new URLSearchParams({ ...(q.trim() && { q: q.trim() }), ...(sort !== "featured" && { sort }), ...(inStock && { stock: "1" }) }).toString();
+    return `${slug ? categoryPath(slug) : "/shop"}${keep ? `?${keep}` : ""}`;
   };
 
   const small = useMemo(() => products.map(toSearchProduct), [products]);
@@ -46,7 +51,7 @@ export default function ShopGrid({ products, categories }: { products: Product[]
     const found = settled.trim() ? findProducts(index, small, settled) : null;
     const rank = found && new Map(found.map((slug, i) => [slug, i]));
     return products
-      .filter((p) => !category || p.category === category || p.collections?.includes(category) || (category === "combos" && p.isCombo))
+      .filter((p) => !category || inCategory(p, category))
       .filter((p) => !inStock || p.variants.some((v) => v.stock > 0))
       .filter((p) => !rank || rank.has(p.slug))
       .sort(rank && sort === "featured" ? (a, b) => rank.get(a.slug)! - rank.get(b.slug)! : SORTS[sort].by); // a search puts the best match first
@@ -80,13 +85,13 @@ export default function ShopGrid({ products, categories }: { products: Product[]
             </select>
           </div>
         </div>
-        <div className="-mx-5 mt-3 flex gap-2 overflow-x-auto px-5 md:mx-0 md:px-0" role="group" aria-label="Categories">
+        <nav className="-mx-5 mt-3 flex gap-2 overflow-x-auto px-5 md:mx-0 md:px-0" aria-label="Categories">
           {[{ slug: "", name: "All" }, ...categories].map((c) => (
-            <button key={c.slug} type="button" aria-pressed={category === c.slug} onClick={() => choose(c.slug)} className={`shrink-0 rounded-full px-4 py-1.5 text-sm transition-colors ${category === c.slug ? "bg-brand text-white" : "bg-bone hover:bg-brand-soft"}`}>
+            <Link key={c.slug} href={pageOf(c.slug)} scroll={false} aria-current={category === c.slug ? "page" : undefined} className={`shrink-0 rounded-full px-4 py-1.5 text-sm transition-colors ${category === c.slug ? "bg-brand text-white" : "bg-bone hover:bg-brand-soft"}`}>
               {c.name}
-            </button>
+            </Link>
           ))}
-        </div>
+        </nav>
       </div>
 
       <p className="pt-6 text-sm text-muted" role="status">
@@ -100,7 +105,7 @@ export default function ShopGrid({ products, categories }: { products: Product[]
             onClick={() => {
               setQ("");
               setInStock(false);
-              choose("");
+              router.push("/shop", { scroll: false });
             }}
             className="btn btn-ghost mt-6"
           >
