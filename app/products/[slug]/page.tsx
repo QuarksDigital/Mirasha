@@ -62,6 +62,7 @@ async function ProductDetails({ params }: { params: PageProps<"/products/[slug]"
   const category = categories.find((c) => c.slug === p.category);
   const questions = productQuestions(p);
   const use = known(p.dosage);
+  const ingredients = p.keyIngredients.filter((i) => known(i.name));
 
   const facts = [
     ["Brand", p.brand],
@@ -196,17 +197,17 @@ async function ProductDetails({ params }: { params: PageProps<"/products/[slug]"
           </section>
         )}
 
-        {(p.keyIngredients.length > 0 || use || p.howToUse) && (
-          <section className={`grid gap-10 ${p.keyIngredients.length > 0 && (use || p.howToUse) ? "lg:grid-cols-[1.2fr_1fr] lg:gap-16" : ""}`}>
-            {p.keyIngredients.length > 0 && (
+        {(ingredients.length > 0 || use || p.howToUse) && (
+          <section className={`grid gap-10 ${ingredients.length > 0 && (use || p.howToUse) ? "lg:grid-cols-[1.2fr_1fr] lg:gap-16" : ""}`}>
+            {ingredients.length > 0 && (
               <div>
                 <Title>Key ingredients</Title>
                 <ul className="mt-5 divide-y divide-line/70 border-y border-line/70">
-                  {p.keyIngredients.map((i) => (
+                  {ingredients.map((i) => (
                     <li key={i.name} className="flex items-center justify-between gap-6 py-4">
                       <div>
                         <p className="font-semibold">{i.name}</p>
-                        <p className="mt-0.5 text-sm text-muted">{[i.latin.replace(/\s*\((placeholder|to be confirmed)\)/i, ""), known(i.role)].filter(Boolean).join(" · ")}</p>
+                        <p className="mt-0.5 text-sm text-muted">{[known(i.latin.replace(/\s*\((placeholder|to be confirmed)\)/i, "")), known(i.role)].filter(Boolean).join(" · ")}</p>
                       </div>
                       {known(i.amount) && <p className="shrink-0 rounded-full bg-gold-soft px-3 py-1 text-sm font-medium">{i.amount}</p>}
                     </li>

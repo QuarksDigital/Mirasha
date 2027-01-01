@@ -109,7 +109,7 @@ export function organizationLd(s: SiteSettings) {
 /** Everything a search result can show: price, old price, stock, delivery, stars and real customer reviews. */
 export function productLd(p: Product, s: SiteSettings, { category, reviews = [] }: { category?: string; reviews?: Review[] } = {}) {
   const url = abs(`/products/${p.slug}`);
-  const extra = [["Form", p.form], ["Key ingredients", p.keyIngredients.map((i) => i.name).join(", ")], ["Dosage", p.dosage], ["Shelf life", p.shelfLife], ["Storage", p.storage], ["Sanskrit name", p.sanskritName], ...p.certifications.map((c) => ["Certification", c])].filter(([, v]) => known(v));
+  const extra = [["Form", p.form], ["Key ingredients", p.keyIngredients.map((i) => known(i.name)).filter(Boolean).join(", ")], ["Dosage", p.dosage], ["Shelf life", p.shelfLife], ["Storage", p.storage], ["Sanskrit name", p.sanskritName], ...p.certifications.map((c) => ["Certification", c])].filter(([, v]) => known(v));
   const images = photosOf(p);
   return {
     "@type": "Product",

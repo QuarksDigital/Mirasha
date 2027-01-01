@@ -7,7 +7,7 @@ import type { Product } from "./types";
  * from Shopify. "Search title" and "Search description" on a product replace the automatic ones.
  */
 
-const UNFINISHED = /\((placeholder|to be confirmed)\)|to be (added|confirmed)/i;
+const UNFINISHED = /\((placeholder|to be confirmed)\)|to be (added|confirmed)|^\s*-+\s*$/i;
 /** A detail that is filled in, or "" while it is only a placeholder. */
 export const known = (v?: string | null) => (v && !UNFINISHED.test(v) ? v.trim() : "");
 
@@ -59,7 +59,7 @@ export function productQuestions(p: Product): { q: string; a: string }[] {
   const what = parts.length
     ? `${n} is a combo of ${parts.map((c) => `${c.name}${c.label ? ` (${c.quantity > 1 ? `${c.quantity} x ` : ""}${c.label})` : ""}`).join(" and ")}.`
     : sentences(p.description).slice(0, 2).join(" ");
-  const ingredients = p.keyIngredients.map((i) => [i.name, known(i.amount) && `(${known(i.amount)})`].filter(Boolean).join(" ")).join(", ");
+  const ingredients = p.keyIngredients.filter((i) => known(i.name)).map((i) => [i.name, known(i.amount) && `(${known(i.amount)})`].filter(Boolean).join(" ")).join(", ");
   const prices = p.variants.map((v) => `${v.label ? `${v.label}: ` : ""}${formatPrice(v.price)}${v.mrp > v.price ? ` (MRP ${formatPrice(v.mrp)})` : ""}`).join("; ");
   const made: [string, string, RegExp][] = [
     [`What is ${n}?`, known(what), /what is/],
