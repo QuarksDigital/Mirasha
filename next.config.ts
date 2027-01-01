@@ -56,7 +56,11 @@ const nextConfig: NextConfig = {
     },
   },
   rewrites() {
-    return [{ source: "/api/:path*", destination: `${BACKEND_URL}/api/:path*` }];
+    return [
+      { source: "/api/:path*", destination: `${BACKEND_URL}/api/:path*` },
+      // earlier orders and carts remember the address of the old photo. Only used when that file is gone.
+      { source: "/products/:photo([a-z0-9-]+\\.jpg)", destination: "/products/white/:photo" },
+    ];
   },
 };
 

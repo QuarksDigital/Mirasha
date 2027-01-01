@@ -6,7 +6,7 @@ import type { Post, Product, Review, SiteSettings } from "./types";
 /** Absolute URL on the live domain, e.g. abs("/shop") -> https://www.mirasha.in/shop */
 export const abs = (path: string) => (/^https?:\/\//i.test(path) ? path : `${SITE_URL}${path.startsWith("/") ? path : `/${path}`}`);
 
-const DEFAULT_IMAGE = "/products/shilajit-resin.jpg";
+const DEFAULT_IMAGE = "/products/white/shilajit-resin.jpg";
 const NO_PHOTO = "/brand/no-photo.svg";
 const ORG = `${SITE_URL}/#org`;
 const SITE = `${SITE_URL}/#site`;

@@ -38,7 +38,7 @@ const BASE: Metadata = {
     siteName: "Mirasha",
     title: "Mirasha - The Art of Inner Harmony",
     description: DESCRIPTION,
-    images: ["/products/shilajit-resin.jpg"],
+    images: ["/products/white/shilajit-resin.jpg"],
     locale: "en_IN",
   },
   twitter: { card: "summary_large_image" },

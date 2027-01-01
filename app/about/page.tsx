@@ -44,7 +44,7 @@ export default async function AboutPage() {
       </section>
 
       <section className="container-x mt-14 grid items-center gap-10 md:mt-20 md:grid-cols-2 md:gap-16">
-        <Photo k="about.photo" d="/products/complete-wellness-box.jpg" alt="Mirasha products" sizes="(min-width: 768px) 50vw, 100vw" className="aspect-[5/4] rounded-[28px] md:aspect-[5/6] md:rounded-[36px]" />
+        <Photo k="about.photo" d="/products/white/energy-focus-stack.jpg" alt="Mirasha products" sizes="(min-width: 768px) 50vw, 100vw" className="aspect-[5/4] rounded-[28px] md:aspect-[5/6] md:rounded-[36px]" />
         <div>
           <T as="h2" k="about.story.title" d="Good habits only help when you keep them." className="headline text-3xl md:text-5xl" />
           <T
