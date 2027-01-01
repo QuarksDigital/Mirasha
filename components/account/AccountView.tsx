@@ -26,7 +26,7 @@ import { chooseDelivery } from "@/lib/delivery";
 const TABS = [
   { id: "overview", label: "For you", icon: "home" },
   { id: "orders", label: "Your orders", icon: "box" },
-  { id: "requests", label: "Returns & requests", icon: "back" },
+  { id: "requests", label: "Help requests", icon: "chat" },
   { id: "addresses", label: "Addresses", icon: "pin" },
   { id: "wishlist", label: "Saved for later", icon: "heart" },
   { id: "coupons", label: "Coupons", icon: "tag" },

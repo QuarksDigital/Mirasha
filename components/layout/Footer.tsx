@@ -1,96 +1,93 @@
-import { T } from "@/components/edit/T";
 import Link from "next/link";
-import Logo from "./Logo";
+import { T } from "@/components/edit/T";
+import Icon, { type IconName } from "@/components/ui/Icon";
 import { getSettings } from "@/lib/api";
+import Logo from "./Logo";
 
+// Only what people look for at the end of a page. Account and cart are in the header already.
 const COLUMNS = [
   {
+    id: "shop",
     title: "Shop",
     links: [
-      { href: "/shop", label: "All products" },
-      { href: "/offers", label: "Offers & combos" },
-      { href: "/blog", label: "The journal" },
-      { href: "/#trusted-trails", label: "Reviews" },
+      { id: "products", href: "/shop", label: "All products" },
+      { id: "offers", href: "/offers", label: "Offers & combos" },
+      { id: "journal", href: "/blog", label: "Journal" },
+      { id: "about", href: "/about", label: "About us" },
     ],
   },
   {
-    title: "Account",
+    id: "help",
+    title: "Help",
     links: [
-      { href: "/login", label: "Sign in / Register" },
-      { href: "/account", label: "My orders" },
-      { href: "/cart", label: "Cart" },
-      { href: "/checkout", label: "Checkout" },
+      { id: "contact", href: "/contact", label: "Contact us" },
+      { id: "faq", href: "/faq", label: "FAQs" },
+      { id: "shipping", href: "/policies/shipping", label: "Shipping & delivery" },
+      { id: "returns", href: "/policies/returns", label: "Returns & exchanges" },
     ],
   },
-  {
-    title: "Support",
-    links: [
-      { href: "/policies/shipping", label: "Shipping & delivery" },
-      { href: "/policies/returns", label: "Returns & refunds" },
-      { href: "/policies/privacy", label: "Privacy policy" },
-      { href: "/policies/terms", label: "Terms of use" },
-      { href: "/contact", label: "Contact us" },
-      { href: "/faq", label: "Questions and answers" },
-    ],
-  },
+];
+const LEGAL = [
+  { id: "privacy", href: "/policies/privacy", label: "Privacy" },
+  { id: "terms", href: "/policies/terms", label: "Terms" },
 ];
 
 export default async function Footer() {
   const s = await getSettings();
-  const contact = [
-    s.instagramUrl && { label: "@mirasha.wellness", href: s.instagramUrl, external: true },
-    s.whatsappNumber && { label: `WhatsApp ${s.supportPhone ?? ""}`.trim(), href: `https://wa.me/${s.whatsappNumber}`, external: true },
-    s.supportEmail && { label: s.supportEmail, href: `mailto:${s.supportEmail}` },
-    { label: "Delhi NCR, India", key: "footer.address" },
-  ].filter(Boolean) as { label: string; href?: string; external?: boolean; key?: string }[];
+  const ways = [
+    s.instagramUrl && { icon: "instagram", label: "Mirasha on Instagram", href: s.instagramUrl },
+    s.whatsappNumber && { icon: "chat", label: "WhatsApp us", href: `https://wa.me/${s.whatsappNumber}` },
+    s.supportEmail && { icon: "mail", label: "Email us", href: `mailto:${s.supportEmail}` },
+    s.googleBusinessUrl && { icon: "pin", label: "Mirasha on Google", href: s.googleBusinessUrl },
+  ].filter(Boolean) as { icon: IconName; label: string; href: string }[];
 
   return (
-    <footer className="bg-brand text-[13px] text-white/65">
-      <div className="container-x container-wide py-16">
-        <div className="grid gap-10 sm:grid-cols-2 md:grid-cols-[1.5fr_1fr_1fr_1fr_1.2fr]">
+    <footer className="bg-brand text-sm text-white/70">
+      {/* the extra room at the bottom on phones keeps the last line clear of the chat buttons */}
+      <div className="container-x container-wide pb-36 pt-14 md:pb-10 md:pt-16">
+        <div className="flex flex-col gap-12 md:flex-row md:justify-between">
           <div>
             <span className="text-[#c9a45c]">
-              <Logo height={30} />
+              <Logo height={34} />
             </span>
-            <T as="p" k="footer.tagline" d="The Art of Inner Harmony" className="tagline mt-3 text-base text-[#e8dcc0]" />
-            <T as="p" k="footer.about" d="Premium Ayurvedic and modern wellness formulations. Made in India." className="mt-4 max-w-xs leading-relaxed" />
-            <T as="p" k="footer.domain" d="www.mirasha.in" className="mt-4 text-white/45" />
-          </div>
-          {COLUMNS.map((col, ci) => (
-            <div key={col.title}>
-              <T as="p" k={`footer.col${ci}.title`} d={col.title} className="mb-3 font-semibold text-[#c9a45c]" />
-              <ul className="space-y-2.5">
-                {col.links.map((l, li) => (
-                  <li key={l.label}>
-                    <Link href={l.href} className="transition-colors hover:text-white">
-                      <T k={`footer.col${ci}.link${li}`} d={l.label} />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-          <div>
-            <T as="p" k="footer.contact.title" d="Contact" className="mb-3 font-semibold text-[#c9a45c]" />
-            <ul className="space-y-2.5">
-              {contact.map((c) => (
-                <li key={c.label}>
-                  {c.href ? (
-                    <a href={c.href} className="transition-colors hover:text-white" {...(c.external ? { target: "_blank", rel: "noreferrer" } : {})}>
-                      {c.label}
-                    </a>
-                  ) : c.key ? (
-                    <T k={c.key} d={c.label} />
-                  ) : (
-                    c.label
-                  )}
+            <T as="p" k="footer.tagline" d="The Art of Inner Harmony" className="tagline mt-3 text-lg text-[#e8dcc0]" />
+            <ul className="mt-6 flex gap-2.5">
+              {ways.map((w) => (
+                <li key={w.icon}>
+                  <a href={w.href} aria-label={w.label} title={w.label} {...(!w.href.startsWith("mailto:") && { target: "_blank", rel: "noreferrer" })} className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 text-white/85 transition-colors hover:border-[#c9a45c] hover:text-[#c9a45c]">
+                    <Icon name={w.icon} />
+                  </a>
                 </li>
               ))}
             </ul>
           </div>
+          <div className="grid grid-cols-2 gap-10 sm:gap-20 lg:gap-28">
+            {COLUMNS.map((col) => (
+              <nav key={col.id} aria-label={col.title}>
+                <T as="p" k={`footer.${col.id}.title`} d={col.title} className="mb-4 font-semibold text-white" />
+                <ul className="space-y-3">
+                  {col.links.map((l) => (
+                    <li key={l.id}>
+                      <Link href={l.href} className="transition-colors hover:text-white">
+                        <T k={`footer.link.${l.id}`} d={l.label} />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            ))}
+          </div>
         </div>
-        <div className="mt-12 flex flex-col gap-2 border-t border-white/15 pt-6 text-xs md:flex-row md:justify-between">
-          <T as="p" k="footer.copyright" d="Copyright © 2026 Mirasha. All rights reserved." />
+
+        <div className="mt-12 flex flex-col gap-3 border-t border-white/15 pt-6 text-xs text-white/55 md:flex-row md:items-center md:justify-between md:gap-8 md:pr-16">
+          <p className="flex flex-wrap gap-x-5 gap-y-2">
+            <T k="footer.copyright" d="© Mirasha. All rights reserved." />
+            {LEGAL.map((l) => (
+              <Link key={l.id} href={l.href} className="transition-colors hover:text-white">
+                <T k={`footer.link.${l.id}`} d={l.label} />
+              </Link>
+            ))}
+          </p>
           <T as="p" k="footer.disclaimer" d="These products are not intended to diagnose, treat, cure or prevent any disease." />
         </div>
       </div>

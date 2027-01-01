@@ -18,7 +18,8 @@ export interface CustomerOrder {
   shipments: { company: string; number: string; url: string | null; status: string | null }[];
   timeline: { status: string; at: string }[];
   requests: { id: string; type: "cancel" | "return" | "help"; reason: string; message: string; status: string; reply: string; at: string }[];
-  can: { cancel: boolean; return: boolean };
+  /** return = report a damaged, faulty or wrong item */
+  can: { return: boolean };
 }
 
 /** The way of an order, as its progress bar shows it. */
@@ -39,7 +40,7 @@ export const STATUS_LABEL: Record<string, string> = {
   refunded: "Refunded",
 };
 
-export const REQUEST_LABEL: Record<string, string> = { cancel: "Cancellation", return: "Return", help: "Help" };
+export const REQUEST_LABEL: Record<string, string> = { cancel: "Cancellation", return: "Damaged or wrong item", help: "Help" };
 export const REQUEST_STATUS: Record<string, string> = { open: "Waiting for our reply", accepted: "Accepted", declined: "Declined", done: "Completed" };
 
 export const orderDate = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });

@@ -7,6 +7,7 @@ import Icon from "@/components/ui/Icon";
 import { discount, formatPrice } from "@/lib/format";
 import { findProducts, postIndex, productIndex, type SearchPost, type SearchProduct } from "@/lib/search";
 import { search } from "@/lib/semantic";
+import { trackSearch } from "@/lib/track";
 import { isUploaded } from "@/lib/upload";
 import { Pop, Presence } from "@/components/ui/Motion";
 import { useTypingPause } from "@/lib/debounce";
@@ -41,7 +42,10 @@ export default function SearchBox({ className = "" }: { className?: string }) {
   }, [typed, settled, waiting, data, index]);
 
   const go = (href: string, text?: string) => {
-    if (text) setQ(text);
+    if (text) {
+      setQ(text);
+      trackSearch(text);
+    } else if (typed && !href.startsWith("/shop")) trackSearch(typed); // a suggestion was chosen
     setOpen(false);
     setAt(-1);
     input.current?.blur();
@@ -57,7 +61,10 @@ export default function SearchBox({ className = "" }: { className?: string }) {
       onSubmit={(e) => {
         e.preventDefault();
         if (at >= 0 && rows[at]) go(rows[at].href, rows[at].text);
-        else go(typed ? `/shop?q=${encodeURIComponent(typed)}` : "/shop");
+        else {
+          if (typed) trackSearch(typed);
+          go(typed ? `/shop?q=${encodeURIComponent(typed)}` : "/shop");
+        }
       }}
       onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}
     >

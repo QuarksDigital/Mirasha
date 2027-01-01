@@ -9,6 +9,7 @@ import { useCart } from "@/components/providers/CartProvider";
 import { getJSON, postJSON } from "@/lib/client-api";
 import { formatPrice } from "@/lib/format";
 import { orderDate, REQUEST_LABEL, REQUEST_STATUS, STATUS_LABEL, STEPS, type CustomerOrder } from "@/lib/orders";
+import { FINAL_SALE } from "@/lib/policies";
 import type { Product, SiteSettings } from "@/lib/types";
 import { isUploaded } from "@/lib/upload";
 import Notice from "@/components/ui/Notice";
@@ -19,8 +20,7 @@ import Stars from "@/components/product/Stars";
 import { useMyReviews, type MyReview } from "@/lib/my-reviews";
 
 const REASONS: Record<string, string[]> = {
-  cancel: ["Ordered by mistake", "Found a better price", "Delivery takes too long", "Want to change the address or items", "Other"],
-  return: ["Arrived damaged", "Wrong item received", "Item missing", "No longer needed (unopened)", "Other"],
+  return: ["Arrived damaged", "Wrong item received", "Item missing", "Faulty or expired"],
 };
 const SHIPMENT: Record<string, string> = { in_transit: "On its way", out_for_delivery: "Out for delivery", delivered: "Delivered", attempted_delivery: "Delivery attempted", failure: "Delivery problem", confirmed: "Ready to ship", label_printed: "Ready to ship" };
 
@@ -208,19 +208,24 @@ const Row = ({ k, v }: { k: string; v: string }) => (
 );
 
 function Requests({ order, onChange, settings }: { order: CustomerOrder; onChange: (o: CustomerOrder) => void; settings: SiteSettings }) {
-  const [type, setType] = useState<"cancel" | "return" | "help" | null>(null);
+  const [type, setType] = useState<"return" | "help" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const open = (t: string) => order.requests.some((r) => r.type === t && r.status === "open");
   const options = [
-    { id: "cancel" as const, label: "Cancel order", show: order.can.cancel && !open("cancel") },
-    { id: "return" as const, label: "Return or replace", show: order.can.return && !open("return") },
+    { id: "return" as const, label: "Report a damaged or wrong item", show: order.can.return && !open("return") },
     { id: "help" as const, label: "Get help with this order", show: !open("help") },
   ].filter((x) => x.show);
 
   return (
     <section className="rounded-[28px] border border-line/70 p-6 print:hidden">
       <h2 className="text-lg font-semibold tracking-tight">Need something?</h2>
+      <p className="mt-2 text-sm text-muted">
+        {FINAL_SALE}{" "}
+        <Link href="/policies/returns" className="text-brand hover:underline">
+          Read more ›
+        </Link>
+      </p>
       {order.requests.length > 0 && (
         <ul className="mt-4 space-y-3">
           {order.requests.map((r) => (
@@ -269,9 +274,14 @@ function Requests({ order, onChange, settings }: { order: CustomerOrder; onChang
             </label>
           )}
           <label className="flex flex-col gap-2 text-sm text-muted">
-            {type === "help" ? "How can we help?" : "Anything we should know? (optional)"}
-            <textarea name="message" required={type === "help"} rows={3} maxLength={1000} className="field !h-auto py-3 text-ink" />
+            {type === "help" ? "How can we help?" : "What is wrong with it?"}
+            <textarea name="message" required rows={3} maxLength={1000} className="field !h-auto py-3 text-ink" />
           </label>
+          {type === "return" && (
+            <p className="text-sm text-muted">
+              Within {settings.damageWindow?.trim() || "24-48 hours"} of delivery, please also send us a video of you opening the parcel and photos of the packaging and the product, on WhatsApp{settings.supportEmail ? ` or to ${settings.supportEmail}` : ""}, with your order number. We need them to check your request.
+            </p>
+          )}
           {error && <Notice>{error}</Notice>}
           <div className="flex gap-3">
             <button type="submit" disabled={busy} className="btn btn-brand !h-11">

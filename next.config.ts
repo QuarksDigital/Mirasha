@@ -4,17 +4,18 @@ import type { NextConfig } from "next";
 // cookie is first-party on www.mirasha.in); Next forwards those requests here.
 const BACKEND_URL = process.env.BACKEND_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
+// Google Analytics is only loaded when an admin has entered an ID under Settings (lib/track.ts).
 // What a page may load and who may show it. Photos and videos may come from any https address, because admins can
 // paste links; scripts only from this website, and forms and requests go nowhere else.
 const dev = process.env.NODE_ENV === "development";
 const CSP = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline' https://www.googletagmanager.com${dev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "media-src 'self' blob: https:",
   "font-src 'self' data:",
-  `connect-src 'self' data: blob:${dev ? " ws:" : ""}`,
+  `connect-src 'self' data: blob: https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com${dev ? " ws:" : ""}`,
   "worker-src 'self' blob:",
   "frame-src https://www.youtube-nocookie.com https://www.youtube.com https://www.instagram.com",
   "frame-ancestors 'none'",

@@ -98,7 +98,7 @@ export default function ProductRow({ product: p, item, settings, coupon, onRemov
                   {by && (
                     <>
                       {" "}
-                      by <b>{by}</b>
+                      usually by <b>{by}</b>
                     </>
                   )}
                   {v.price * qty < freeAbove && <span className="text-muted"> · free above {formatPrice(freeAbove)}</span>}

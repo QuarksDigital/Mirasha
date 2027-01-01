@@ -1,11 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useAuth, type Address } from "@/components/providers/AuthProvider";
 import AddressForm from "@/components/account/AddressForm";
 import { postJSON } from "@/lib/client-api";
 import { chooseDelivery, useDelivery, useSaveDelivery } from "@/lib/delivery";
 import { formatPrice } from "@/lib/format";
+import { FINAL_SALE } from "@/lib/policies";
+import { trackCheckout } from "@/lib/track";
 import type { CartItem } from "@/lib/types";
 import { useQuote } from "./useQuote";
 import CouponPicker from "./CouponPicker";
@@ -59,6 +62,7 @@ export default function ShopifyCheckout({ items, onDone }: { items: CartItem[]; 
       try {
         localStorage.setItem(LAST_CHECKOUT_KEY, JSON.stringify({ url: checkoutUrl, at: Date.now() }));
       } catch {}
+      trackCheckout(items);
       // The payment page now holds these items; empty ours so they aren't bought twice.
       onDone();
       window.location.assign(checkoutUrl);
@@ -122,7 +126,13 @@ export default function ShopifyCheckout({ items, onDone }: { items: CartItem[]; 
         {submitError && (
           <Notice className="mt-4">{submitError}</Notice>
         )}
-        <button type="button" onClick={goToPayment} disabled={busy || !quote} className="btn btn-brand mt-6 w-full">
+        <p className="mt-4 text-xs text-muted">
+          {FINAL_SALE}{" "}
+          <Link href="/policies/returns" className="text-brand hover:underline">
+            Read more ›
+          </Link>
+        </p>
+        <button type="button" onClick={goToPayment} disabled={busy || !quote} className="btn btn-brand mt-4 w-full">
           {busy ? "Opening secure payment…" : "Continue to secure payment"}
         </button>
       </OrderSummary>

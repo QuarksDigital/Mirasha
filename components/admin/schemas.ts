@@ -60,7 +60,7 @@ export const RESOURCES: Record<string, ResourceConfig> = {
       { name: "manufacturer", label: "Manufacturer (name and address)", type: "textarea" },
       { name: "countryOfOrigin", label: "Country of origin", type: "text" },
       { name: "ayushLicense", label: "Licence number", type: "text" },
-      { name: "faq", label: "FAQ", type: "json", help: '[{"q":"","a":""}]' },
+      { name: "faq", label: "Frequently asked questions", type: "json", help: '[{"q":"","a":""}]' },
       { name: "seoTitle", label: "Search title", type: "text", help: "What Google shows as the headline. Leave empty: it is written automatically from the name, size and tagline" },
       { name: "seoDescription", label: "Search description", type: "textarea", help: "The text under it, up to about 155 characters. Leave empty: it is written automatically from the tagline and benefits" },
       { name: "isCombo", label: "Combo product", type: "boolean" },

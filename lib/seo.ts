@@ -46,11 +46,7 @@ function days(note?: string) {
   return { min: m[2] ? n(m[1]) : 0, max: n(m[2] ?? m[1]) };
 }
 
-/** Only while the admin settings say how long returns are possible. */
-function returnPolicy(s: SiteSettings) {
-  const window = days(s.returnWindow);
-  return window && { "@type": "MerchantReturnPolicy", applicableCountry: "IN", returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow", merchantReturnDays: window.max, returnMethod: "https://schema.org/ReturnByMail", merchantReturnLink: abs("/policies/returns") };
-}
+const RETURNS = { "@type": "MerchantReturnPolicy", applicableCountry: "IN", returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted", merchantReturnLink: abs("/policies/returns") };
 
 function shipping(price: number, s: SiteSettings) {
   if (s.shippingFee === undefined) return null;
@@ -65,9 +61,16 @@ function shipping(price: number, s: SiteSettings) {
   };
 }
 
+/** "Started in 2026 by ...", with what the shop has given; empty when nothing is known. */
+export function startedLine(s: SiteSettings) {
+  const year = known(s.foundedYear);
+  const name = known(s.founderName);
+  if (year) return `Started in ${year}${name ? ` by ${name}` : ""}.`;
+  return name ? `Founded by ${name}.` : "";
+}
+
 /** Who Mirasha is: the shop, its contact details and its website with the search. */
 export function organizationLd(s: SiteSettings) {
-  const returns = returnPolicy(s);
   return [
     {
       "@type": "OnlineStore",
@@ -82,12 +85,14 @@ export function organizationLd(s: SiteSettings) {
       areaServed: { "@type": "Country", name: "India" },
       ...(known(s.businessName) && { legalName: s.businessName }),
       ...(known(s.businessAddress) && { address: { "@type": "PostalAddress", streetAddress: s.businessAddress, addressCountry: "IN" } }),
+      ...(known(s.foundedYear) && { foundingDate: s.foundedYear }),
+      ...(known(s.founderName) && { founder: s.founderName!.split(/,|&|\band\b/).map((n) => n.trim()).filter(Boolean).map((name) => ({ "@type": "Person", name })) }),
       ...(known(s.gstin) && { taxID: s.gstin }),
-      ...(s.instagramUrl && { sameAs: [s.instagramUrl] }),
+      ...((s.instagramUrl || s.googleBusinessUrl) && { sameAs: [s.instagramUrl, s.googleBusinessUrl].filter(Boolean) }),
       ...((s.supportPhone || s.supportEmail) && {
         contactPoint: { "@type": "ContactPoint", contactType: "customer support", ...(s.supportPhone && { telephone: s.supportPhone }), ...(s.supportEmail && { email: s.supportEmail }), areaServed: "IN", availableLanguage: ["en", "hi"] },
       }),
-      ...(returns && { hasMerchantReturnPolicy: returns }),
+      hasMerchantReturnPolicy: RETURNS,
     },
     {
       "@type": "WebSite",
@@ -104,7 +109,6 @@ export function organizationLd(s: SiteSettings) {
 /** Everything a search result can show: price, old price, stock, delivery, stars and real customer reviews. */
 export function productLd(p: Product, s: SiteSettings, { category, reviews = [] }: { category?: string; reviews?: Review[] } = {}) {
   const url = abs(`/products/${p.slug}`);
-  const returns = returnPolicy(s);
   const extra = [["Form", p.form], ["Key ingredients", p.keyIngredients.map((i) => i.name).join(", ")], ["Dosage", p.dosage], ["Shelf life", p.shelfLife], ["Storage", p.storage], ["Sanskrit name", p.sanskritName], ...p.certifications.map((c) => ["Certification", c])].filter(([, v]) => known(v));
   const images = photosOf(p);
   return {
@@ -146,7 +150,7 @@ export function productLd(p: Product, s: SiteSettings, { category, reviews = [] 
         url,
         seller: { "@id": ORG },
         ...(delivery && { shippingDetails: delivery }),
-        ...(returns && { hasMerchantReturnPolicy: returns }),
+        hasMerchantReturnPolicy: RETURNS,
       };
     }),
   };

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Cormorant_Garamond, Inter, Inter_Tight } from "next/font/google";
 import SmoothScroll from "@/components/providers/SmoothScroll";
+import { Suspense } from "react";
+import Analytics from "@/components/providers/Analytics";
 import { CartProvider } from "@/components/providers/CartProvider";
 import { AuthProvider } from "@/components/providers/AuthProvider";
 import Header from "@/components/layout/Header";
@@ -79,6 +81,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
               <FloatingActions whatsappNumber={settings.whatsappNumber} whatsappMessage={settings.whatsappMessage} />
               <Feedback />
               <ScrollBar />
+              <Suspense>
+                <Analytics googleId={settings.googleAnalyticsId} />
+              </Suspense>
             </SmoothScroll>
           </CartProvider>
           </EditProvider>

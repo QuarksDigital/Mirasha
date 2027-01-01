@@ -6,18 +6,18 @@ import { breadcrumbLd, faqLd, jsonLd, pageMeta } from "@/lib/seo";
 
 export const metadata: Metadata = pageMeta({
   path: "/faq",
-  title: "Questions and answers",
-  description: "Answers about ordering from Mirasha: choosing a product, payment, coupons, delivery across India, tracking, returns and refunds.",
+  title: "Frequently asked questions",
+  description: "Answers about ordering from Mirasha: choosing a product, payment, coupons, delivery across India, tracking, and damaged or wrong items.",
 });
 
 export default async function FaqPage() {
   const groups = await siteQuestions();
   return (
     <div className="pt-[var(--nav)]">
-      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(faqLd(groups.flatMap((g) => g.items)), breadcrumbLd([{ name: "Questions and answers", path: "/faq" }]))} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(faqLd(groups.flatMap((g) => g.items)), breadcrumbLd([{ name: "Frequently asked questions", path: "/faq" }]))} />
       <div className="container-x pb-32 pt-8 md:pt-10">
         <T as="p" k="faq.eyebrow" d="Support" className="eyebrow" />
-        <T as="h1" k="faq.title" d="Questions, answered." className="headline mt-3 text-5xl md:text-7xl" />
+        <T as="h1" k="faq.title" d="Frequently asked questions" className="headline mt-3 text-4xl md:text-7xl" />
         <div className="mt-14 max-w-3xl space-y-14">
           {groups.map((g) => (
             <section key={g.title}>
@@ -29,7 +29,7 @@ export default async function FaqPage() {
                       {f.q}
                       <span className="text-xl text-muted transition-transform group-open:rotate-45" aria-hidden>+</span>
                     </summary>
-                    <p className="pb-5 leading-relaxed text-muted">{f.a}</p>
+                    <p className="whitespace-pre-line pb-5 leading-relaxed text-muted">{f.a}</p>
                   </details>
                 ))}
               </div>

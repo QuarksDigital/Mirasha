@@ -11,12 +11,14 @@ import ShopifySync from "./ShopifySync";
 import PopupEditor from "./PopupEditor";
 import ProductReviews from "./ProductReviews";
 import WhatsAppChats from "./WhatsAppChats";
+import Report from "./Report";
 import { RESOURCES } from "./schemas";
 import { Assistant, Customers, Dashboard, Orders, Settings, Subscribers, syncCatalogue } from "./AdminSections";
 import { ask, toast } from "@/lib/feedback";
 
 const TABS = [
   { id: "dashboard", label: "Dashboard" },
+  { id: "report", label: "Website report" },
   { id: "orders", label: "Orders" },
   { id: "products", label: "Products" },
   { id: "categories", label: "Categories" },
@@ -91,6 +93,7 @@ export default function AdminApp() {
   const current = TABS.find((t) => t.id === tab)!;
   let body: React.ReactNode;
   if (tab === "dashboard") body = <Dashboard />;
+  else if (tab === "report") body = <Report />;
   else if (tab === "orders") body = <Orders />;
   else if (tab === "customers") body = <Customers />;
   else if (tab === "subscribers") body = <Subscribers />;

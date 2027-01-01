@@ -7,14 +7,16 @@
     "instagramUrl": "https://www.instagram.com/mirasha.wellness/",
     "supportEmail": "diyamonga25@gmail.com",
     "supportPhone": "+91 98994 91916",
-    "freeShippingAbove": 499,
-    "shippingFee": 49,
+    "freeShippingAbove": 799,
+    "shippingFee": 69,
     "dispatchNote": "",
-    "deliveryNote": "",
+    "deliveryNote": "Usually delivered in 3-4 working days",
     "returnNote": "",
-    "returnWindow": "",
-    "damageWindow": "",
-    "refundTime": ""
+    "damageWindow": "24-48 hours",
+    "timesGiven": true,
+    "foundedYear": "2026",
+    "founderName": "Vatsal Singhal and Diya Monga",
+    "googleAnalyticsId": "G-JB814M1VBX"
   },
   "offers": [
     {
@@ -26,7 +28,7 @@
       "order": 1
     },
     {
-      "title": "Free delivery on orders above ₹499",
+      "title": "Free delivery on orders above ₹799",
       "detail": "Across India, no code needed",
       "code": "",
       "link": "/shop",

@@ -16,6 +16,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...categories.map((c) => page(categoryPath(c.slug), 0.8)),
     page("/offers", 0.8),
     page("/blog", 0.7),
+    page("/about", 0.6),
     page("/faq", 0.5),
     page("/contact", 0.4),
     ...POLICIES.map((p) => page(`/policies/${p.slug}`, 0.3)),

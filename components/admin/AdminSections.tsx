@@ -12,7 +12,7 @@ import { ask, toast } from "@/lib/feedback";
 import { Expand } from "@/components/ui/Motion";
 
 /** Small fetch hook: data, error, reload. */
-function useLoad<T>(path: string) {
+export function useLoad<T>(path: string) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const reload = useCallback(async () => {
@@ -30,7 +30,7 @@ function useLoad<T>(path: string) {
   return { data, error, reload };
 }
 
-const Card = ({ label, value, sub }: { label: string; value: string; sub?: string }) => (
+export const Card = ({ label, value, sub }: { label: string; value: string; sub?: string }) => (
   <div className="rounded-2xl border border-line/70 bg-white p-5">
     <p className="text-xs uppercase tracking-wide text-muted">{label}</p>
     <p className="mt-2 text-2xl font-semibold tracking-tight">{value}</p>
@@ -38,7 +38,7 @@ const Card = ({ label, value, sub }: { label: string; value: string; sub?: strin
   </div>
 );
 
-const Panel = ({ title, children, action }: { title: string; children: React.ReactNode; action?: React.ReactNode }) => (
+export const Panel = ({ title, children, action }: { title: string; children: React.ReactNode; action?: React.ReactNode }) => (
   <div className="rounded-2xl border border-line/70 bg-white p-5">
     <div className="mb-4 flex items-center justify-between gap-3">
       <p className="font-semibold">{title}</p>
@@ -337,7 +337,7 @@ export function Orders() {
   );
 }
 
-/** A customer's cancel / return / help request, with the answer they'll see in their account. */
+/** A customer's report or question, with the answer they'll see in their account. */
 function RequestAnswer({ request: r, busy, onAnswer }: { request: NonNullable<Order["requests"]>[number]; busy: boolean; onAnswer: (status: string, reply: string) => void }) {
   const [reply, setReply] = useState(r.reply ?? "");
   return (
@@ -358,7 +358,7 @@ function RequestAnswer({ request: r, busy, onAnswer }: { request: NonNullable<Or
           </button>
         ))}
       </div>
-      {r.type !== "help" && <p className="mt-2 text-xs text-muted">Accepting doesn&apos;t move any money. Cancel or refund the order in Shopify too.</p>}
+      {r.type !== "help" && <p className="mt-2 text-xs text-muted">Accepting only tells the customer. Send the replacement, or refund the order in Shopify.</p>}
     </div>
   );
 }
@@ -571,17 +571,19 @@ const SETTING_FIELDS: { name: string; label: string; help?: string; type?: "numb
   { name: "freeShippingAbove", label: "Free delivery above (₹)", type: "number" },
   { name: "shippingFee", label: "Delivery fee (₹)", type: "number" },
   { name: "dispatchNote", label: "Dispatch time", help: "Shown on every product page and the delivery policy, e.g. Ships within 24 hours. Leave empty to show nothing." },
-  { name: "deliveryNote", label: "Delivery time", help: "Shown in the same places, e.g. Delivered in 2-5 working days. Leave empty to show nothing." },
-  { name: "returnNote", label: "Returns, in one line", help: "Shown on every product page. Leave empty to show nothing." },
-  { name: "returnWindow", label: "Time allowed for returns", help: "Used in the returns policy, e.g. 7 days. Leave empty to mention no time." },
-  { name: "damageWindow", label: "Time allowed to report damage", help: "Used in the returns policy, e.g. 48 hours" },
-  { name: "refundTime", label: "Time a refund takes", help: "Used in the returns policy, e.g. 5-7 working days" },
+  { name: "deliveryNote", label: "Delivery time", help: "Shown in the same places, e.g. Usually delivered in 3-4 working days. Leave empty to show nothing." },
+  { name: "returnNote", label: "Returns, in one line", help: "Shown on every product page. Leave empty for the usual line: no cancellations, returns or exchanges." },
+  { name: "damageWindow", label: "Time allowed to report damage", help: "Used in the returns policy and on the order page, e.g. 24-48 hours" },
   { name: "supportHours", label: "Support hours", help: "Shown on the contact page" },
+  { name: "foundedYear", label: "Year the shop started", help: "Shown on the About us page, e.g. 2026" },
+  { name: "founderName", label: "Founders", help: "Names only, e.g. Asha Rao and Ravi Mehta. Shown on the About us page, without photos. Leave empty to show nothing" },
   { name: "businessName", label: "Registered business name", help: "Shown on the contact page, product pages and receipts" },
   { name: "businessAddress", label: "Registered address" },
   { name: "gstin", label: "GSTIN" },
   { name: "fssai", label: "FSSAI licence number" },
   { name: "grievanceOfficer", label: "Grievance officer", help: "Name, email and phone" },
+  { name: "googleAnalyticsId", label: "Google Analytics ID", help: "Starts with G-. From Google Analytics, Admin, Data streams. Leave empty to not use Google Analytics" },
+  { name: "googleBusinessUrl", label: "Google Business Profile link", help: "The Share link of your profile, e.g. https://maps.app.goo.gl/... or https://share.google/..., not the page where you manage it. Open it once yourself: it must show your business. Shown in the footer and on the contact page" },
   { name: "googleVerification", label: "Google Search Console code", help: "From Search Console, Verify ownership, HTML tag. Paste the whole tag or only the code" },
   { name: "bingVerification", label: "Bing Webmaster code", help: "The same, from Bing Webmaster Tools" },
 ];

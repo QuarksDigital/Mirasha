@@ -1,16 +1,22 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import AddToCart from "@/components/product/AddToCart";
+import DealTag from "@/components/product/DealTag";
 import { EditButton } from "@/components/edit/EditButton";
 import Gallery from "@/components/product/Gallery";
 import Reviews from "@/components/product/Reviews";
 import ProductCard from "@/components/product/ProductCard";
+import Stars from "@/components/product/Stars";
+import { ProductSeen } from "@/components/providers/Analytics";
+import Icon from "@/components/ui/Icon";
 import { getCategories, getProduct, getProducts, getReviews, getSettings } from "@/lib/api";
 import { known, productDescription, productQuestions, productTitle } from "@/lib/product-seo";
 import { breadcrumbLd, faqLd, jsonLd, pageMeta, productLd } from "@/lib/seo";
 import { categoryPath } from "@/lib/shop";
+import { isUploaded } from "@/lib/upload";
 
 export async function generateStaticParams() {
   const products = await getProducts();
@@ -37,7 +43,7 @@ export default function ProductPage({ params }: PageProps<"/products/[slug]">) {
 function ProductSkeleton() {
   return (
     <div className="container-x grid gap-12 pt-[calc(var(--nav)+2.5rem)] lg:grid-cols-2" aria-busy>
-      <div className="aspect-[5/6] animate-pulse rounded-[36px] bg-bone" />
+      <div className="aspect-square animate-pulse lg:aspect-[5/6] rounded-[36px] bg-bone" />
       <div className="space-y-4 pt-6">
         <div className="h-4 w-32 animate-pulse rounded bg-bone" />
         <div className="h-12 w-3/4 animate-pulse rounded bg-bone" />
@@ -52,16 +58,16 @@ async function ProductDetails({ params }: { params: PageProps<"/products/[slug]"
   const data = await getProduct(slug);
   if (!data) notFound();
   const { product: p, related } = data;
-  const [categories, settings, reviews] = await Promise.all([getCategories(), getSettings(), getReviews(slug)]);
+  const [categories, settings, reviews, all] = await Promise.all([getCategories(), getSettings(), getReviews(slug), p.components?.length ? getProducts() : []]);
   const category = categories.find((c) => c.slug === p.category);
   const questions = productQuestions(p);
+  const use = known(p.dosage);
 
   const facts = [
     ["Brand", p.brand],
     ["Form", p.form],
     ["Sizes", p.variants.map((v) => v.label).join(", ")],
     ["Sanskrit name", p.sanskritName],
-    ["Dosage", p.dosage],
     ["Balances", p.doshas.join(", ")],
     ["Shelf life", p.shelfLife],
     ["Storage", p.storage],
@@ -96,128 +102,171 @@ async function ProductDetails({ params }: { params: PageProps<"/products/[slug]"
           <span className="text-ink">{p.name}</span>
         </nav>
 
-        <section className="grid gap-10 pt-8 lg:grid-cols-[1.1fr_1fr] lg:gap-20">
-          <div className="lg:sticky lg:top-[var(--nav)] lg:self-start">
+        <section className="grid gap-8 pt-6 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
+          <div className="lg:sticky lg:top-[calc(var(--nav)+1.5rem)] lg:self-start">
             <Gallery images={p.images} name={p.name}>
               {p._id && <EditButton target={{ resource: "products", id: p._id }} label="Edit product, photos & prices" className="absolute right-4 top-4" />}
             </Gallery>
           </div>
 
-          <div className="pb-8">
-            {p.isBestseller && <p className="eyebrow">Bestseller</p>}
-            <h1 className="headline mt-2 text-4xl md:text-5xl">{p.name}</h1>
-            <p className="mt-3 text-xl text-muted">{p.tagline}</p>
+          <div>
+            <div className="flex flex-wrap gap-1.5">
+              {p.isBestseller && <DealTag tone="best" icon="trophy">Best seller</DealTag>}
+              {p.isCombo && <DealTag tone="combo" icon="gift">Combo</DealTag>}
+              {known(p.form) && !p.isCombo && <DealTag tone="done">{known(p.form)}</DealTag>}
+            </div>
+            <h1 className="headline mt-4 text-4xl md:text-5xl">{p.name}</h1>
+            {known(p.tagline) && <p className="mt-3 text-lg text-muted md:text-xl">{p.tagline}</p>}
             {p.reviewCount > 0 && (
-              <a href="#reviews" className="mt-4 block text-sm text-muted hover:text-ink">
-                <span className="text-ink">★ {p.rating.toFixed(1)}</span> · {p.reviewCount.toLocaleString("en-IN")} {p.reviewCount === 1 ? "review" : "reviews"}
+              <a href="#reviews" className="mt-4 flex items-center gap-2 text-sm text-muted hover:text-ink">
+                <Stars n={p.rating} />
+                <span>
+                  <span className="font-semibold text-ink">{p.rating.toFixed(1)}</span> · {p.reviewCount.toLocaleString("en-IN")} {p.reviewCount === 1 ? "review" : "reviews"}
+                </span>
               </a>
             )}
-
-            <div className="mt-10">
+            <div className="mt-6 border-t border-line/70 pt-6">
+              <ProductSeen product={p} />
               <AddToCart product={p} delivery={settings} />
             </div>
+            {p.certifications.length > 0 && (
+              <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2">
+                {p.certifications.map((c) => (
+                  <li key={c} className="flex items-center gap-2 text-sm font-medium">
+                    <Icon name="check" className="h-4 w-4 text-gold" />
+                    {c}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </section>
+      </div>
 
-            <ul className="mt-10 flex flex-wrap gap-2">
-              {p.certifications.map((c) => (
-                <li key={c} className="rounded-full bg-bone px-3.5 py-1.5 text-sm">
-                  {c}
+      {(p.description || p.benefits.length > 0) && (
+        <section className="mt-16 bg-bone py-14 md:mt-24 md:py-20">
+          <div className={`container-x grid gap-10 ${p.description && p.benefits.length ? "lg:grid-cols-2 lg:gap-16" : ""}`}>
+            {p.description && (
+              <div>
+                <Title>About this product</Title>
+                <p className="mt-5 whitespace-pre-line text-lg leading-relaxed text-muted">{p.description}</p>
+              </div>
+            )}
+            {p.benefits.length > 0 && (
+              <div>
+                <Title>Benefits</Title>
+                <ul className="mt-5 grid gap-3 sm:grid-cols-2">
+                  {p.benefits.map((b) => (
+                    <li key={b} className="flex gap-3 rounded-[20px] bg-paper p-5 leading-snug">
+                      <Icon name="leaf" className="h-5 w-5 shrink-0 text-gold" />
+                      {b}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      <div className="container-x space-y-16 pt-16 md:space-y-24 md:pt-24">
+        {p.components && p.components.length > 0 && (
+          <section>
+            <Title>What&apos;s in the combo</Title>
+            <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {p.components.map((c) => {
+                const part = all.find((x) => x.slug === c.slug);
+                return (
+                  <li key={c.sku || c.slug}>
+                    <Link href={`/products/${c.slug}`} className="group flex items-center gap-4 rounded-[24px] border border-line/70 p-3 transition-colors hover:border-brand">
+                      <span className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl bg-bone">
+                        {part && <Image src={part.images[0]} unoptimized={isUploaded(part.images[0])} alt="" fill sizes="80px" className="object-cover" />}
+                      </span>
+                      <span>
+                        <span className="block font-semibold leading-snug group-hover:underline">{c.name}</span>
+                        <span className="mt-1 block text-sm text-muted">
+                          {c.quantity} × {c.label}
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+
+        {(p.keyIngredients.length > 0 || use || p.howToUse) && (
+          <section className={`grid gap-10 ${p.keyIngredients.length > 0 && (use || p.howToUse) ? "lg:grid-cols-[1.2fr_1fr] lg:gap-16" : ""}`}>
+            {p.keyIngredients.length > 0 && (
+              <div>
+                <Title>Key ingredients</Title>
+                <ul className="mt-5 divide-y divide-line/70 border-y border-line/70">
+                  {p.keyIngredients.map((i) => (
+                    <li key={i.name} className="flex items-center justify-between gap-6 py-4">
+                      <div>
+                        <p className="font-semibold">{i.name}</p>
+                        <p className="mt-0.5 text-sm text-muted">{[i.latin.replace(/\s*\((placeholder|to be confirmed)\)/i, ""), known(i.role)].filter(Boolean).join(" · ")}</p>
+                      </div>
+                      {known(i.amount) && <p className="shrink-0 rounded-full bg-gold-soft px-3 py-1 text-sm font-medium">{i.amount}</p>}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {(use || p.howToUse) && (
+              <div className="self-start rounded-[28px] bg-brand p-7 text-white md:p-9">
+                <Icon name="drop" className="h-7 w-7 text-[#c9a45c]" />
+                <h2 className="mt-4 text-2xl font-semibold tracking-tight">How to use</h2>
+                {use && <p className="mt-4 text-lg font-medium">{use}</p>}
+                {p.howToUse && <p className="mt-2 leading-relaxed text-white/75">{p.howToUse}</p>}
+              </div>
+            )}
+          </section>
+        )}
+
+        <section className="grid gap-10 lg:grid-cols-[1.2fr_1fr] lg:gap-16">
+          <div>
+            <Title>Product details</Title>
+            <dl className="mt-5 divide-y divide-line/70 border-y border-line/70 text-sm">
+              {facts.map(([k, v]) => (
+                <div key={k} className="grid grid-cols-[8.5rem_1fr] gap-4 py-3">
+                  <dt className="text-muted">{k}</dt>
+                  <dd className="min-w-0 break-words">{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+          <div className="self-start rounded-[28px] bg-gold-soft p-7 md:p-9">
+            <Icon name="alert" className="h-7 w-7 text-gold" />
+            <h2 className="mt-4 text-2xl font-semibold tracking-tight">Before you use it</h2>
+            <ul className="mt-4 space-y-3 leading-relaxed">
+              {[...p.precautions, "Not intended to diagnose, treat, cure or prevent any disease. Consult a qualified Ayurvedic practitioner."].map((x) => (
+                <li key={x} className="flex gap-3">
+                  <span className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-gold" />
+                  {x}
                 </li>
               ))}
             </ul>
-
-            <div className="mt-14 space-y-12">
-              {p.description && <Block title="Overview">
-                <p className="whitespace-pre-line text-lg leading-relaxed text-muted">{p.description}</p>
-              </Block>}
-
-              {p.components && p.components.length > 0 && (
-                <Block title="What's in the combo">
-                  <ul className="divide-y divide-line/70 border-y border-line/70">
-                    {p.components.map((c) => (
-                      <li key={c.sku || c.slug} className="flex items-center justify-between gap-4 py-4">
-                        <Link href={`/products/${c.slug}`} className="font-medium hover:underline">
-                          {c.name}
-                        </Link>
-                        <span className="text-sm text-muted">
-                          {c.quantity} × {c.label}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </Block>
-              )}
-
-              {p.benefits.length > 0 && <Block title="Benefits">
-                <ul className="space-y-3">
-                  {p.benefits.map((b) => (
-                    <li key={b} className="flex gap-3">
-                      <span className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-gold" />
-                      <span className="leading-relaxed">{b}</span>
-                    </li>
-                  ))}
-                </ul>
-              </Block>}
-
-              {p.keyIngredients.length > 0 && <Block title="Key ingredients">
-                <ul className="divide-y divide-line/70 border-y border-line/70">
-                  {p.keyIngredients.map((i) => (
-                    <li key={i.name} className="flex items-baseline justify-between gap-6 py-4">
-                      <div>
-                        <p className="font-medium">{i.name}</p>
-                        <p className="text-sm italic text-muted">{i.latin.replace(/\s*\((placeholder|to be confirmed)\)/i, "")}</p>
-                      </div>
-                      <div className="text-right text-sm">
-                        <p>{i.amount}</p>
-                        <p className="text-muted">{i.role}</p>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </Block>}
-
-              {(p.dosage || p.howToUse) && <Block title="How to use">
-                <p className="text-lg font-medium">{p.dosage}</p>
-                <p className="mt-2 leading-relaxed text-muted">{p.howToUse}</p>
-              </Block>}
-
-              <Block title="Precautions">
-                <ul className="space-y-2 text-muted">
-                  {p.precautions.map((x) => (
-                    <li key={x}>{x}</li>
-                  ))}
-                  <li>Not intended to diagnose, treat, cure or prevent any disease. Consult a qualified Ayurvedic practitioner.</li>
-                </ul>
-              </Block>
-
-              <Block title="Details">
-                <dl className="divide-y divide-line/70 border-y border-line/70 text-sm">
-                  {facts.map(([k, v]) => (
-                    <div key={k} className="grid grid-cols-[9rem_1fr] gap-4 py-3">
-                      <dt className="text-muted">{k}</dt>
-                      <dd>{v}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </Block>
-
-              {questions.length > 0 && (
-                <Block title="Questions">
-                  <div className="divide-y divide-line/70 border-y border-line/70">
-                    {questions.map((f) => (
-                      <details key={f.q} className="group">
-                        <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-medium">
-                          {f.q}
-                          <span className="text-xl text-muted transition-transform group-open:rotate-45">+</span>
-                        </summary>
-                        <p className="pb-5 leading-relaxed text-muted">{f.a}</p>
-                      </details>
-                    ))}
-                  </div>
-                </Block>
-              )}
-            </div>
           </div>
         </section>
+
+        {questions.length > 0 && (
+          <section className="mx-auto max-w-3xl">
+            <Title>Frequently asked questions</Title>
+            <div className="mt-5 divide-y divide-line/70 border-y border-line/70">
+              {questions.map((f) => (
+                <details key={f.q} className="group">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-medium">
+                    {f.q}
+                    <span className="text-xl text-muted transition-transform group-open:rotate-45" aria-hidden>+</span>
+                  </summary>
+                  <p className="pb-5 leading-relaxed text-muted">{f.a}</p>
+                </details>
+              ))}
+            </div>
+          </section>
+        )}
       </div>
 
       <Reviews product={p} reviews={reviews} />
@@ -238,11 +287,4 @@ async function ProductDetails({ params }: { params: PageProps<"/products/[slug]"
   );
 }
 
-function Block({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <h2 className="mb-4 text-2xl font-semibold tracking-tight">{title}</h2>
-      {children}
-    </div>
-  );
-}
+const Title = ({ children }: { children: React.ReactNode }) => <h2 className="headline text-3xl md:text-4xl">{children}</h2>;

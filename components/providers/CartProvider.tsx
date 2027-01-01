@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { CartItem } from "@/lib/types";
+import { trackCart } from "@/lib/track";
 import { useAuth } from "./AuthProvider";
 
 const STORAGE_KEY = "mirasha-cart-v1";
@@ -77,6 +78,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       return [...prev, { ...item, quantity: Math.min(MAX_QTY, quantity) }];
     });
     setIsOpen(true);
+    trackCart({ ...item, quantity });
   }, []);
 
   // Adding to the cart (and so buying) needs an account: signed-out shoppers go to sign in
@@ -98,6 +100,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       try {
         sessionStorage.setItem(BUY_NOW_KEY, JSON.stringify({ ...item, quantity: Math.min(MAX_QTY, quantity) }));
       } catch {}
+      trackCart({ ...item, quantity });
       // signed-out shoppers are sent to sign in from there, and come straight back
       router.push("/checkout?buy=1");
     },

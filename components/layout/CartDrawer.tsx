@@ -10,7 +10,7 @@ import QuantityStepper from "@/components/product/QuantityStepper";
 import { Fade, Pop, Presence } from "@/components/ui/Motion";
 import { isUploaded } from "@/lib/upload";
 
-export default function CartDrawer({ freeAbove = 499 }: { freeAbove?: number }) {
+export default function CartDrawer({ freeAbove = 799 }: { freeAbove?: number }) {
   const { items, isOpen, close, subtotal, setQuantity, remove } = useCart();
   const lenis = useLenis();
 

@@ -1,9 +1,9 @@
 import { getCategories, getOffers, getPost, getPosts, getProducts, getSettings } from "./api";
 import { siteQuestions } from "./faq";
 import { formatPrice } from "./format";
-import { POLICIES } from "./policies";
+import { FINAL_SALE, POLICIES } from "./policies";
 import { known, productDescription, productQuestions } from "./product-seo";
-import { abs } from "./seo";
+import { abs, startedLine } from "./seo";
 import { categoryPath, inCategory } from "./shop";
 import type { Product } from "./types";
 
@@ -23,10 +23,11 @@ export async function shortGuide() {
   const rest = products.filter((p) => !listed.has(p.slug));
   return [
     "# Mirasha",
-    "> Mirasha is an Ayurvedic and modern wellness brand from India, sold online at www.mirasha.in: Shilajit, gummies, capsules, tablets, oils, juices and combos, delivered across India.",
+    "> Mirasha is an Ayurvedic and modern wellness brand from India, sold online at www.mirasha.in: Shilajit, gummies, capsules, tablets, oils, juices and combos, delivered across India." + (startedLine(s) && ` ${startedLine(s)}`),
     [
       "- Prices are in Indian rupees and include GST. This list follows the shop, so new products and prices appear here by themselves.",
-      `- Delivery is free on orders of ${formatPrice(s.freeShippingAbove ?? 499)} or more, otherwise ${formatPrice(s.shippingFee ?? 49)}.`,
+      `- Delivery is free on orders of ${formatPrice(s.freeShippingAbove ?? 799)} or more, otherwise ${formatPrice(s.shippingFee ?? 69)}.`,
+      `- ${FINAL_SALE}`,
       `- ${DISCLAIMER}`,
       `- Everything about every product and article in one file: ${abs("/llms-full.txt")}`,
     ].join("\n"),
@@ -34,7 +35,7 @@ export async function shortGuide() {
     rest.length ? `## More products\n\n${rest.map(line).join("\n")}` : "",
     offers.length ? `## Current offers\n\n${offers.map((o) => `- ${o.title}${o.detail ? `: ${o.detail}` : ""}${o.code ? ` (code ${o.code})` : ""}`).join("\n")}` : "",
     posts.length ? `## Guides\n\n${posts.map((p) => `- [${p.title}](${abs(`/blog/${p.slug}`)}): ${p.excerpt}`).join("\n")}` : "",
-    `## Help and policies\n\n- [Questions and answers](${abs("/faq")})\n${POLICIES.map((p) => `- [${p.title}](${abs(`/policies/${p.slug}`)}): ${p.description}`).join("\n")}\n- [Contact](${abs("/contact")})`,
+    `## Help and policies\n\n- [Frequently asked questions](${abs("/faq")})\n${POLICIES.map((p) => `- [${p.title}](${abs(`/policies/${p.slug}`)}): ${p.description}`).join("\n")}\n- [About us](${abs("/about")})\n- [Contact](${abs("/contact")})`,
   ]
     .filter(Boolean)
     .join("\n\n");
@@ -55,7 +56,7 @@ export async function fullGuide() {
         ...productQuestions(p).map((f) => `**${f.q}** ${f.a}`),
       ].filter(Boolean).join("\n\n")
     ),
-    "# Questions and answers",
+    "# Frequently asked questions",
     ...groups.flatMap((g) => g.items.map((f) => `**${f.q}** ${f.a}`)),
     articles.length ? "# Guides" : "",
     ...articles.flatMap((a) => (a ? [`## ${a.title}`, abs(`/blog/${a.slug}`), a.excerpt, ...(a.sections ?? []).map((s) => [`### ${s.heading}`, ...(s.body ?? []), (s.points ?? []).map((x) => `- ${x}`).join("\n")].filter(Boolean).join("\n\n"))] : [])),

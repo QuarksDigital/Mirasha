@@ -22,6 +22,7 @@ Next.js 16 (App Router, Cache Components), React 19, TypeScript, Tailwind 4, GSA
 - Customers never see the word "Shopify", and never see a Shopify page except the payment page. The admin panel may use the word.
 - No em dashes, in text or code comments. Use a normal dash, a comma or a full stop.
 - Never invent facts the shop would have to keep: delivery or return times, licence numbers, medical claims, reviews. Leave such a field empty; the pages hide empty ones.
+- Orders can't be cancelled, returned or refunded. Only an item damaged in shipping or delivered by mistake is exchanged (the client's own text, January 2027). A faulty or expired item can still be reported on the order page: the law may require more than the policy says. The rule is written in `lib/policies.ts` (page, FAQ, `FINAL_SALE` line), `RETURNS` data for Google in `lib/seo.ts`, and `../backend/src/ai/site-guide.js` (the assistant): change all of them together.
 - Messages: `toast.success/error/warning/info` and `ask()` from `lib/feedback.ts`, or `<Notice>` inside a page. Never `alert()` or `confirm()`. Green worked, red failed, amber needs care, blue is information.
 - Anything that opens or closes goes in `<Presence>` with `<Pop>`, `<Fade>` or `<Expand>` (`components/ui/Motion.tsx`), so it grows out of the button that opened it.
 - Icons come from `components/ui/Icon.tsx`: single colour line icons, no emoji. Badges use `components/product/DealTag.tsx`.
@@ -34,6 +35,7 @@ Next.js 16 (App Router, Cache Components), React 19, TypeScript, Tailwind 4, GSA
 - The page has its own scroll bar and smooth scrolling (Lenis). Give inner scrolling areas `data-lenis-prevent`.
 
 ## Traps
+- A new public page needs its address in the `PAGE` pattern of `lib/track.ts` and `../backend/src/visits.js` (both the same), otherwise its visits aren't counted. Never send the admin address or an order's address to either counter.
 - Install packages from inside the folder (`cd mirasha`, then `npm install`), never with `npm --prefix`: on Windows that adds a wrong `"mirasha-store": "file:.."` line to `package.json`.
 - Server reads of the API live in `lib/api.ts`, each with `"use cache"` and `cacheTag(CMS_TAG)`. Browser calls use `lib/client-api.ts` (same address, `/api/*`), which also clears that cache after an admin change.
 - `lib/semantic.js` and `../backend/src/ai/semantic.js` must stay identical. Change both.

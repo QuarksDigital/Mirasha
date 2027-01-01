@@ -149,13 +149,18 @@ export interface SiteSettings {
   gstin?: string;
   fssai?: string;
   grievanceOfficer?: string;
+  foundedYear?: string;
+  /** one or more names: "Asha Rao and Ravi Mehta" */
+  founderName?: string;
   supportHours?: string;
   dispatchNote?: string;
   deliveryNote?: string;
   returnNote?: string;
-  returnWindow?: string;
   damageWindow?: string;
-  refundTime?: string;
+  /** the shop's place on Google Maps */
+  googleBusinessUrl?: string;
+  /** "G-...", see lib/track.ts */
+  googleAnalyticsId?: string;
   googleVerification?: string;
   bingVerification?: string;
   popup?: Popup | null;

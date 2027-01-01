@@ -59,7 +59,7 @@ Around them:
 - **Claude API** powers Mira, the assistant on the site. Without a key it gives simpler built-in answers.
 - **MSG91** sends sign-in codes by SMS. Without its keys, sign-in works with email and password.
 
-What a visitor can do: browse and search products, read the journal, use offers and coupons, create an account, save addresses, pay, follow orders, ask to cancel or return, write reviews with photos, chat with Mira.
+What a visitor can do: browse and search products, read the journal, use offers and coupons, create an account, save addresses, pay, follow orders, report a damaged or wrong item, write reviews with photos, chat with Mira.
 
 What an admin can do: everything in the admin panel, and edit text and pictures directly on the pages with **Edit site**.
 
@@ -204,6 +204,7 @@ What the setup script made:
 | `src/shopify*.js` | Everything about Shopify, see section 7 |
 | `src/site-refresh.js` | Tells the website to drop its kept pages |
 | `src/whatsapp.js`, `src/whatsapp-menu.js` | The WhatsApp bot, see "WhatsApp bot" in section 6 |
+| `src/visits.js` | Counts visits per day and makes the Website report, see "Visitors and reports" in section 6 |
 | `src/indexnow.js` | Tells Bing and other search engines about new and changed pages |
 | `src/ai/` | Mira: the conversation (`mira`), what she can look up (`tools`), what she knows about the site (`site-guide`), the buttons she may show (`pages`), answers without a key (`basic`) |
 | `tests/` | The automatic checks, see section 8 |
@@ -224,7 +225,7 @@ What the setup script made:
 | Coupons, categories, product order on the home page | Admin panel or Shopify |
 | A headline or sentence on a page | Live site, signed in as admin: **Edit site** |
 | Offers in the moving bar, popup, journal, videos, testimonials | Admin panel |
-| Delivery and return times, business name, address, GSTIN, FSSAI, WhatsApp number | Admin panel, Settings |
+| Delivery times, time to report damage, business name, address, GSTIN, FSSAI, WhatsApp number | Admin panel, Settings |
 | Policy texts | Shopify, Settings, Policies, or **Edit site** on the policy page |
 
 Changing `backend/src/data` does **not** change the live site. Those files only fill an empty database.
@@ -247,7 +248,7 @@ Never rename an existing `k`. The text an admin saved under it would disappear.
 ### Add a page
 
 1. Create `app/<address>/page.tsx` with `pageMeta(...)` from `lib/seo.ts`.
-2. Add it to `app/sitemap.ts` and link it in `components/layout/Footer.tsx` or `Header.tsx`.
+2. Add it to `app/sitemap.ts`, to `PAGE` in `lib/track.ts` and `backend/src/visits.js`, and link it in `components/layout/Footer.tsx` or `Header.tsx`.
 3. Let Mira know: `backend/src/ai/pages.js` (button) and `backend/src/ai/site-guide.js` (what it is for).
 
 ### Add a field to products
@@ -279,6 +280,15 @@ Nothing has to be done for a new product. As soon as it is saved, here or in Sho
 - Pages are rebuilt after a change; old `/shop?category=x` addresses lead to `/shop/x` (`proxy.ts`).
 
 Steps for the owner, once: add the site to Google Search Console and Bing Webmaster Tools, put their codes in the admin panel under Settings, and submit `https://www.mirasha.in/sitemap.xml`. In Google Merchant Center, add `https://www.mirasha.in/feeds/google.xml` as a product feed.
+
+### Visitors and reports
+
+Admin panel, tab Website report: visitors, pages, where people come from, searches, products and orders, next to the period before. An admin can also ask Mira to write a report from it.
+
+- The browser tells `POST /api/visit` what was opened (`lib/track.ts`, `components/providers/Analytics.tsx`). `backend/src/visits.js` adds it to one record per Indian day. No cookie, no address, no name. Admins and search engines are not counted.
+- A new public page: add its address to `PAGE` in both `lib/track.ts` and `backend/src/visits.js`, and its name to `PAGES` in `visits.js`.
+- Google Analytics is optional: enter the `G-...` ID under Settings. Without it nothing from Google is loaded. Only the live address (`SITE_URL` in `lib/config.ts`) reports to Google, so a local copy or a preview never adds visits; to try it locally, start with `NEXT_PUBLIC_SITE_URL=http://localhost:3000` and a made-up ID in the local settings. The website reports pages, products, carts and the step to payment; the purchase itself can only be reported from the payment page (the store's Google app, same ID).
+- The address of the admin panel and of single orders is never sent to either of them. Keep it that way.
 
 ### WhatsApp bot
 
@@ -463,7 +473,8 @@ Known on 28 December 2026. Ask the owner what has been done since.
 
 **Owner's decisions or accounts, not code:**
 
-- Delivery, dispatch and return times are empty. The earlier ones were made up and were removed.
+- The dispatch time is empty. Delivery (3-4 working days) and the time to report damage (24-48 hours) came from the client on 1 January 2027.
+- The COD handling charge above ₹500 has no amount yet, and has to be set up in Shopify so that it is really charged and shown.
 - Business name, address, GSTIN, FSSAI licence number and grievance officer still have to be entered by the client.
 - Prices, doses, ingredient amounts and health claims need the client's confirmation and a check against FSSAI and AYUSH rules.
 - Order ID prefix `#MW00` in Shopify.

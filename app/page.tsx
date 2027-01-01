@@ -40,7 +40,7 @@ export default async function Home() {
       {settings.popup && <OfferPopup popup={settings.popup} />}
       <Loader />
       <Hero />
-      <TrustBar />
+      <TrustBar freeAbove={settings.freeShippingAbove} />
       <Bestsellers products={bestsellers} />
       <TrustedTrails />
       <OffersSection />

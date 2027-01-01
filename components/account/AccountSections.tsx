@@ -218,7 +218,7 @@ export function OverviewMore({ user, orders, products, settings }: { user: Accou
   );
 }
 
-/** Every cancellation, return and question the customer has sent, newest first. */
+/** Every report and question the customer has sent, newest first. */
 export function Requests({ orders, failed }: { orders: CustomerOrder[] | null; failed: string | null }) {
   if (failed) return <Notice>{failed}</Notice>;
   if (!orders) return <Skeleton />;
@@ -242,9 +242,9 @@ export function Requests({ orders, failed }: { orders: CustomerOrder[] | null; f
         </div>
       ))}
       <p className="text-sm text-muted">
-        To cancel or return something, open the order and choose what you need.{" "}
+        If an item arrived damaged or wrong, open the order and tell us there.{" "}
         <Link href="/policies/returns" className="text-brand hover:underline">
-          Returns &amp; refunds policy ›
+          Returns &amp; exchanges policy ›
         </Link>
       </p>
     </div>
@@ -318,8 +318,9 @@ export function MyReviews({ orders, products }: { orders: CustomerOrder[] | null
 export function Help({ settings }: { settings: SiteSettings }) {
   const links = [
     { href: "/contact", label: "Contact us" },
+    { href: "/faq", label: "Frequently asked questions" },
     { href: "/policies/shipping", label: "Shipping & delivery" },
-    { href: "/policies/returns", label: "Returns & refunds" },
+    { href: "/policies/returns", label: "Returns & exchanges" },
     { href: "/policies/privacy", label: "Privacy policy" },
     { href: "/policies/terms", label: "Terms of use" },
   ];

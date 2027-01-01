@@ -12,6 +12,7 @@ export default async function ContactPage() {
     s.whatsappNumber && { title: "WhatsApp", text: s.supportPhone || `+${s.whatsappNumber}`, href: `https://wa.me/${s.whatsappNumber}`, external: true },
     s.supportPhone && { title: "Phone", text: s.supportPhone, href: `tel:${s.supportPhone.replace(/[^\d+]/g, "")}` },
     s.supportEmail && { title: "Email", text: s.supportEmail, href: `mailto:${s.supportEmail}` },
+    s.googleBusinessUrl && { title: "Google", text: "See us on Google Maps", href: s.googleBusinessUrl, external: true },
   ].filter(Boolean) as { title: string; text: string; href: string; external?: boolean }[];
   const facts = [
     ["Business name", s.businessName],
@@ -40,8 +41,8 @@ export default async function ContactPage() {
         </ul>
         <p className="mt-8 text-muted">
           Already ordered?{" "}
-          <Link href="/account" className="link">
-            Track, cancel or return it from My account ›
+          <Link href="/account#orders" className="link">
+            Track it or get help with it in My account ›
           </Link>
         </p>
         {facts.length > 0 && (

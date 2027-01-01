@@ -571,3 +571,13 @@ html[data-editing] .cms-text {
 @media print {
   .site-header, footer, main ~ * { display: none !important; }
 }
+
+/* The buy bar at the bottom of a product page (components/product/AddToCart.tsx): the chat buttons move above it */
+.floating-actions > div:first-child {
+  transition:
+    opacity 0.15s ease,
+    translate 0.3s ease;
+}
+html[data-buybar] .floating-actions > div:first-child {
+  translate: 0 -4.25rem;
+}

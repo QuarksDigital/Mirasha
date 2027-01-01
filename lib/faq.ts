@@ -17,8 +17,8 @@ const plain = (html: string) =>
 
 // the question each paragraph of a policy answers, in the order of lib/policies.ts ("" = leave it out)
 const ASKED: Record<string, string[]> = {
-  shipping: ["Where does Mirasha deliver?", "How much does delivery cost?", "How long does delivery take?", "How do I track my order?"],
-  returns: ["Can I return a product?", "What if something arrives damaged or wrong?", "How do I ask for a return?", "How do refunds work?", "Can I cancel an order?"],
+  shipping: ["Where does Mirasha deliver?", "How much does delivery cost?", "Is cash on delivery available?", "How long does delivery take?", "How do I track my order?", ""],
+  returns: ["Can I return or exchange a product?", "What if a product arrives damaged or wrong?", "How do I ask for an exchange?", "Does Mirasha give refunds?", "Can I cancel an order or change its address?"],
   terms: ["", "Do the prices include GST?", "Are Mirasha products medicines?", "", ""],
 };
 
@@ -63,7 +63,7 @@ export async function siteQuestions(): Promise<QuestionGroup[]> {
       ],
     },
     { title: "Delivery", link: { href: "/policies/shipping", label: "Shipping & delivery" }, items: fromPolicy("shipping") },
-    { title: "Returns and refunds", link: { href: "/policies/returns", label: "Returns & refunds" }, items: fromPolicy("returns") },
+    { title: "Returns and exchanges", link: { href: "/policies/returns", label: "Returns & exchanges" }, items: fromPolicy("returns") },
     { title: "Help", link: { href: "/contact", label: "Contact us" }, items: contact ? [{ q: "How do I contact Mirasha?", a: `Reach us on ${contact}.${s.supportHours ? ` Hours: ${s.supportHours}.` : ""}` }] : [] },
   ];
   return groups.filter((g) => g.items.length);

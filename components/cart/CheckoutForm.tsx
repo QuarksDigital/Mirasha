@@ -9,6 +9,7 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { getJSON, postJSON } from "@/lib/client-api";
 import { chooseDelivery, useDelivery } from "@/lib/delivery";
 import { STATES } from "@/lib/states";
+import { FINAL_SALE } from "@/lib/policies";
 import type { CartItem } from "@/lib/types";
 import Field from "@/components/ui/Field";
 import CouponPicker from "./CouponPicker";
@@ -175,7 +176,8 @@ export default function CheckoutForm() {
       <OrderSummary quote={quote} error={error}>
         <CouponPicker items={items} value={coupon} onChange={setCoupon} applied={Boolean(quote?.coupon)} message={couponError} />
         {submitError && <Notice className="mt-4">{submitError}</Notice>}
-        <button type="submit" disabled={submitting || !quote} className="btn btn-brand mt-6 w-full">
+        <p className="mt-4 text-xs text-muted">{FINAL_SALE}</p>
+        <button type="submit" disabled={submitting || !quote} className="btn btn-brand mt-4 w-full">
           {submitting ? "Placing order…" : "Place order"}
         </button>
       </OrderSummary>
